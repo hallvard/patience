@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>no.hal.patience</groupId>
+    <artifactId>parent</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <maven.compiler.release>23</maven.compiler.release>
+        <javafx.version>24.0.2</javafx.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.openjfx</groupId>
+                <artifactId>javafx-controls</artifactId>
+                <version>${javafx.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.openjfx</groupId>
+                <artifactId>javafx-swing</artifactId>
+                <version>${javafx.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.junit.jupiter</groupId>
+                <artifactId>junit-jupiter</artifactId>
+                <version>5.11.4</version>
+                <scope>test</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.14.0</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.3</version>
+            </plugin>
+        </plugins>
+    </build>
+
+    <modules>
+        <module>core</module>
+        <module>fx</module>
+        <module>idiot</module>
+        <module>fourxfour</module>
+        <module>allaces</module>
+        <module>allonboard</module>
+        <module>twodownoneup</module>
+        <module>freecell</module>
+        <module>solitaire</module>
+        <module>ui</module>
+    </modules>
+
+    <!--
+      mobile: a native Android app with Gluon (GraalVM native image), in a profile of its own, since Gluon needs Java 23 and JavaFX 24:
+        mvn -Pmobile -pl mobile -am install
+        mvn -Pmobile -pl mobile gluonfx:run                              (the desktop, on a JVM, to try it)
+        mvn -Pmobile -Pandroid -pl mobile gluonfx:build gluonfx:package  (only on Linux)
+    -->
+    <profiles>
+        <profile>
+            <id>mobile</id>
+            <modules>
+                <module>mobile</module>
+            </modules>
+        </profile>
+    </profiles>
+</project>

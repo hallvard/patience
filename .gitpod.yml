@@ -1,6 +1,0 @@
-image:
-  file: .gitpod.Dockerfile
-
-tasks:
-  - init: echo "No init commands"
-    command: sdk use java 14.0.2.j9-adpt; cd patience; mvn clean install
