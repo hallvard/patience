@@ -86,9 +86,11 @@ public class Solitaire extends Patience<Solitaire.PileKinds> {
         super.initPilesOperationRules();
         dealRule.setDefaultCardCount(size -> size >= 3 ? 3 : 1);
         addPilesOperationRules(List.of(
-            dealRule, undealRule,
+            dealRule,
             deck2ToStacksRule, deck2ToEmptyStacksRule, deck2ToSuitsRule,
-            stacksToStacksRule, stacksToEmptyStacksRule, stacksToSuitsRule
+            stacksToStacksRule, stacksToEmptyStacksRule, stacksToSuitsRule,
+            // last, so a tap on the last card of the waste pile moves it, if it can, before it turns the pile over
+            undealRule
         ));
     }
 

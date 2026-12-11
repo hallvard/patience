@@ -76,10 +76,12 @@ public class Idiot extends Patience<Idiot.PileKinds> {
         super.initPilesOperationRules();
         dealRule.setDefaultCardCount(size -> size >= 3 ? 3 : 1);
         addPilesOperationRules(List.of(
-            dealRule, undealRule,
+            dealRule,
             extrasToStacksRule, extrasToSuitsRule,
             deck2ToStacksRule, deck2ToSuitsRule,
-            stacksToStacksRule, stacksToSuitsRule
+            stacksToStacksRule, stacksToSuitsRule,
+            // last, so a tap on the last card of the waste pile moves it, if it can, before it turns the pile over
+            undealRule
         ));
     }
 

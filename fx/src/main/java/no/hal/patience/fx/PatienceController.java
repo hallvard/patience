@@ -215,7 +215,7 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
                     // e.g. turn the waste pile over
                     op = patience.findPilesOperationTo(source);
                 }
-			} else if (dropping != null) {
+			} else if (dropping != null && cardCount > 0) {
                 System.out.println("Trying source -(" + cardCount + ")> target: " + source + " -> " + dropping.getPile());
                 op = patience.findPilesOperation(source, cardCount, dropping.getPile(), -1);
             }
