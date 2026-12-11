@@ -186,18 +186,34 @@ public abstract class Patience<P extends Enum<P>> implements Iterable<Pile> {
     }
 
     /**
-     * Finds an operation that moves all the cards of another pile to the (empty) target pile, as when the waste pile is turned over
-     * onto the empty deck. Only rules whose source is a single named pile (not one of a category) are considered.
+     * Finds an operation that moves cards to the target pile, from one of the piles that a rule moves from: the opposite of
+     * {@link #findPilesOperation(Pile, int)}, which finds where the cards of a source can go.
+     * If the source is a single named pile, all its cards are tried first, as when the waste pile is turned over onto the empty deck.
      */
     public PilesOperation findPilesOperationTo(Pile target) {
         Enum<P> targetKind = getPileKind(target);
         for (var rule : pilesOperationRules) {
-            if (rule instanceof AbstractMoveCardsOperationRule<P> mcor && mcor.getTargetPileKind() == targetKind && hasPile(mcor.getSourcePileKind())) {
-                Pile source = getPile(mcor.getSourcePileKind());
-                if (source != target && ! source.isEmpty()) {
-                    PilesOperation op = mcor.accept(this, source, source.getCardCount(), target, -1);
-                    if (op != null) {
-                        return op;
+            if (rule instanceof AbstractMoveCardsOperationRule<P> mcor && mcor.getTargetPileKind() == targetKind) {
+                Enum<P> sourceKind = mcor.getSourcePileKind();
+                if (hasPile(sourceKind)) {
+                    Pile source = getPile(sourceKind);
+                    if (source != target && ! source.isEmpty()) {
+                        PilesOperation op = mcor.accept(this, source, source.getCardCount(), target, -1);
+                        if (op == null) {
+                            op = mcor.accept(this, source, -1, target, -1);
+                        }
+                        if (op != null) {
+                            return op;
+                        }
+                    }
+                } else if (hasPiles(sourceKind)) {
+                    for (Pile source : getPiles(sourceKind)) {
+                        if (source != target && ! source.isEmpty()) {
+                            PilesOperation op = mcor.accept(this, source, -1, target, -1);
+                            if (op != null) {
+                                return op;
+                            }
+                        }
                     }
                 }
             }

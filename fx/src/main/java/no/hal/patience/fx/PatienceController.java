@@ -130,6 +130,14 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
 		final Point2D scenePoint = getScenePoint(e);
         dragging = getPile(scenePoint, getSourcePiles(), null);
         // System.out.println("mousePressed.dragging=" + dragging);
+		if (dragging == null && e.getClickCount() > 1) {
+			// a double-click on a pile that is only a target: move cards to it from the first source that can
+			final PileView target = getPile(scenePoint, getTargetPiles(), null);
+			if (target != null) {
+				e.consume();
+				perform(patience.findPilesOperationTo(target.getPile()));
+			}
+		}
 		if (dragging != null) {
 			e.consume();
             dragging.startDragging(scenePoint, null, -1);
@@ -185,25 +193,32 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
             updateViewOrder(dragging, 0.0);
             dragging = null;
             PilesOperation op = null;
-			if (tapped && source.isEmpty()) {
-                // a tap on an empty pile, e.g. the deck: move the cards back to it, e.g. turn the waste pile over
-                op = patience.findPilesOperationTo(source);
-			} else if (e.getClickCount() > 1) {
+			if (tapped && e.getClickCount() > 1) {
+                // a double-click on a source: move its cards to the first target that accepts them
                 if (cardCount <= 1) {
                     cardCount = -1;
                 }
                 System.out.println("Trying source -(" + cardCount + ")>: " + source);
-                op = patience.findPilesOperation(source, cardCount);
+                op = (source.isEmpty() ? null : patience.findPilesOperation(source, cardCount));
+                if (op == null) {
+                    // a double-click on a target, e.g. the empty deck: move cards to it from the first source that can,
+                    // e.g. turn the waste pile over
+                    op = patience.findPilesOperationTo(source);
+                }
 			} else if (dropping != null) {
                 System.out.println("Trying source -(" + cardCount + ")> target: " + source + " -> " + dropping.getPile());
                 op = patience.findPilesOperation(source, cardCount, dropping.getPile(), -1);
             }
-            if (op != null) {
-                Boolean result = patience.performPilesOperationAndUpdate(op);
-                if (result != null) {
-                    doFinished(result);
-                }
-            }
+            perform(op);
+		}
+	}
+
+	private void perform(final PilesOperation op) {
+		if (op != null) {
+			Boolean result = patience.performPilesOperationAndUpdate(op);
+			if (result != null) {
+				doFinished(result);
+			}
 		}
 	}
 

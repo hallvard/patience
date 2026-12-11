@@ -56,7 +56,7 @@ public class DragCheck extends Application {
         Platform.exit();
     }
 
-    /** Deals the deck by double-clicking it until it is empty, then taps the empty deck, which should turn the waste pile over. */
+    /** Deals the deck by double-clicking it until it is empty, then double-clicks the empty deck, which should turn the waste pile over. */
     private void tapCheck(Scene scene) {
         Parent content = new no.hal.patience.idiot.fx.IdiotApp().createContent();
         scene.setRoot(content);
@@ -70,8 +70,8 @@ public class DragCheck extends Application {
             click(target, deck, 2);
         }
         int wasteCards = waste.getPile().getCardCount();
-        click(target, deck, 1);
-        System.out.println("Tap on the empty deck: deck " + deck.getPile().getCardCount() + ", waste " + waste.getPile().getCardCount() + " (waste was " + wasteCards + ")");
+        click(target, deck, 2);
+        System.out.println("Double-click on the empty deck: deck " + deck.getPile().getCardCount() + ", waste " + waste.getPile().getCardCount() + " (waste was " + wasteCards + ")");
     }
 
     private void click(Node target, PileView view, int clicks) {
