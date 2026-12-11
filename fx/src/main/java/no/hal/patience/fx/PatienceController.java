@@ -121,8 +121,15 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
 		return getElementAt(Piles, scenePoint, checkAfter);
 	}
 
-	// a press that moves less than this (in the coordinates of the pile) is a tap
-	private static final double TAP_DISTANCE = 10.0;
+	// a press that moves less than this is a tap. It is measured in the scene, so it is the same on screen however the game is scaled
+	private static final double TAP_DISTANCE = 12.0;
+
+	private Point2D pressPoint = null;
+	private PileView pressedTarget = null;
+
+	private boolean isTap(final Point2D scenePoint) {
+		return pressPoint != null && pressPoint.distance(scenePoint) < TAP_DISTANCE;
+	}
 
 	private PileView dragging = null;
 
@@ -130,13 +137,11 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
 		final Point2D scenePoint = getScenePoint(e);
         dragging = getPile(scenePoint, getSourcePiles(), null);
         // System.out.println("mousePressed.dragging=" + dragging);
-		if (dragging == null && e.getClickCount() > 1) {
-			// a double-click on a pile that is only a target: move cards to it from the first source that can
-			final PileView target = getPile(scenePoint, getTargetPiles(), null);
-			if (target != null) {
-				e.consume();
-				perform(patience.findPilesOperationTo(target.getPile()));
-			}
+		pressPoint = scenePoint;
+		// a pile that is only a target can't be dragged from, but can be tapped
+		pressedTarget = (dragging == null ? getPile(scenePoint, getTargetPiles(), null) : null);
+		if (pressedTarget != null) {
+			e.consume();
 		}
 		if (dragging != null) {
 			e.consume();
@@ -184,24 +189,29 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
 		final Point2D scenePoint = getScenePoint(e);
 		e.consume();
 		final PileView dropping = getPile(scenePoint, getTargetPiles(), dragging);
+		if (! isDragging() && pressedTarget != null && isTap(scenePoint)) {
+			// a tap on a pile that is only a target: move cards to it from the first source that can
+			perform(patience.findPilesOperationTo(pressedTarget.getPile()));
+		}
+		pressedTarget = null;
 		if (isDragging()) {
 			final Pile source = dragging.getPile();
 			int cardCount = source.getCardCount() - dragging.getDragPos();
-			final boolean tapped = ! dragging.hasDragged(TAP_DISTANCE);
+			final boolean tapped = isTap(scenePoint);
 			final Point2D localPoint = getLocalPoint(dragging, scenePoint);
             dragging.stopDragging(localPoint);
             updateViewOrder(dragging, 0.0);
             dragging = null;
             PilesOperation op = null;
-			if (tapped && e.getClickCount() > 1) {
-                // a double-click on a source: move its cards to the first target that accepts them
+			if (tapped) {
+                // a tap on a source: move its cards to the first target that accepts them
                 if (cardCount <= 1) {
                     cardCount = -1;
                 }
                 System.out.println("Trying source -(" + cardCount + ")>: " + source);
                 op = (source.isEmpty() ? null : patience.findPilesOperation(source, cardCount));
-                if (op == null) {
-                    // a double-click on a target, e.g. the empty deck: move cards to it from the first source that can,
+                if (op == null && source.isEmpty()) {
+                    // a tap on an empty pile, e.g. the deck: move cards to it from the first source that can,
                     // e.g. turn the waste pile over
                     op = patience.findPilesOperationTo(source);
                 }
