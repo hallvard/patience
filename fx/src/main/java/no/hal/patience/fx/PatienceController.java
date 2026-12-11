@@ -121,6 +121,9 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
 		return getElementAt(Piles, scenePoint, checkAfter);
 	}
 
+	// a press that moves less than this (in the coordinates of the pile) is a tap
+	private static final double TAP_DISTANCE = 10.0;
+
 	private PileView dragging = null;
 
 	public void mousePressed(final MouseEvent e) {
@@ -176,12 +179,16 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
 		if (isDragging()) {
 			final Pile source = dragging.getPile();
 			int cardCount = source.getCardCount() - dragging.getDragPos();
+			final boolean tapped = ! dragging.hasDragged(TAP_DISTANCE);
 			final Point2D localPoint = getLocalPoint(dragging, scenePoint);
             dragging.stopDragging(localPoint);
             updateViewOrder(dragging, 0.0);
             dragging = null;
             PilesOperation op = null;
-			if (e.getClickCount() > 1) {
+			if (tapped && source.isEmpty()) {
+                // a tap on an empty pile, e.g. the deck: move the cards back to it, e.g. turn the waste pile over
+                op = patience.findPilesOperationTo(source);
+			} else if (e.getClickCount() > 1) {
                 if (cardCount <= 1) {
                     cardCount = -1;
                 }

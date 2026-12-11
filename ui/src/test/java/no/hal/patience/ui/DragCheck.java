@@ -52,7 +52,38 @@ public class DragCheck extends Application {
             Platform.runLater(() -> {});
             check(game.getGameName(), content);
         }
+        tapCheck(scene);
         Platform.exit();
+    }
+
+    /** Deals the deck by double-clicking it until it is empty, then taps the empty deck, which should turn the waste pile over. */
+    private void tapCheck(Scene scene) {
+        Parent content = new no.hal.patience.idiot.fx.IdiotApp().createContent();
+        scene.setRoot(content);
+        content.layout();
+        List<PileView> views = new ArrayList<>();
+        collect(content, views);
+        PileView deck = views.stream().filter(v -> "deckView".equals(v.getId())).findFirst().get();
+        PileView waste = views.stream().filter(v -> "deck2View".equals(v.getId())).findFirst().get();
+        Node target = ((no.hal.patience.fx.FitPane) content).getContent();
+        for (int i = 0; i < 30 && ! deck.getPile().isEmpty(); i++) {
+            click(target, deck, 2);
+        }
+        int wasteCards = waste.getPile().getCardCount();
+        click(target, deck, 1);
+        System.out.println("Tap on the empty deck: deck " + deck.getPile().getCardCount() + ", waste " + waste.getPile().getCardCount() + " (waste was " + wasteCards + ")");
+    }
+
+    private void click(Node target, PileView view, int clicks) {
+        content(view);
+        var card = view.getCards().get(view.getCards().size() - 1);
+        Point2D p = card.localToScene(card.getBoundsInLocal().getCenterX(), card.getBoundsInLocal().getCenterY());
+        Event.fireEvent(target, mouse(MouseEvent.MOUSE_PRESSED, p, clicks));
+        Event.fireEvent(target, mouse(MouseEvent.MOUSE_RELEASED, p, clicks));
+    }
+
+    private void content(PileView view) {
+        view.getScene().getRoot().layout();
     }
 
     private void check(String name, Parent content) {
