@@ -62,4 +62,15 @@ public class FreeCellTest {
         assertEquals(1, cell.getCardCount());
         assertEquals(count - 1, source.getCardCount());
     }
+
+    @Test
+    public void aNegativeTargetPositionMeansAtTheEnd() {
+        init();
+        Pile source = stacks.get(1);
+        var cell = game.getPiles(FreeCell.PileKinds.freeCells).iterator().next();
+        var op = game.findPilesOperation(source, 1, cell, -1);
+        assertNotNull(op);
+        game.performPilesOperationAndUpdate(op);
+        assertEquals(1, cell.getCardCount());
+    }
 }

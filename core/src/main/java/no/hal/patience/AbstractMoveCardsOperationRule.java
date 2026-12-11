@@ -217,6 +217,10 @@ public abstract class AbstractMoveCardsOperationRule<P extends Enum<P>> implemen
         if (cardCount < 0) {
             cardCount = getDefaultCardCount(source);
         }
+        if (targetPos < 0) {
+            // a negative position means at the end of the target pile
+            targetPos = target.getCardCount();
+        }
         if (! validateConstraints(patience, source, cardCount, target, targetPos, true, true)) {
             return null;
         }
