@@ -98,6 +98,11 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
 			return;
 		}
 		try {
+			// the cards may have been moved by a layout that is not done yet
+			if (pilesParent.getScene() != null) {
+				pilesParent.getScene().getRoot().applyCss();
+				pilesParent.getScene().getRoot().layout();
+			}
 			// while a card is held, only the moves of the held cards are shown
 			final var moves = (dragging != null
 				? patience.findMoves(dragging.getPile(), dragging.getPile().getCardCount() - dragging.getDragPos())
@@ -229,8 +234,11 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
 	private Point2D pressPoint = null;
 	private PileView pressedTarget = null;
 
+	// set when the pointer has been further from the press than a tap allows, even if it came back
+	private boolean moved = false;
+
 	private boolean isTap(final Point2D scenePoint) {
-		return pressPoint != null && pressPoint.distance(scenePoint) < TAP_DISTANCE;
+		return ! moved && pressPoint != null && pressPoint.distance(scenePoint) < TAP_DISTANCE;
 	}
 
 	/**
@@ -259,6 +267,7 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
         dragging = getPile(scenePoint, getSourcePiles(), null);
         // System.out.println("mousePressed.dragging=" + dragging);
 		pressPoint = scenePoint;
+		moved = false;
 		// a pile that is only a target can't be dragged from, but can be tapped
 		pressedTarget = (dragging == null ? getPile(scenePoint, getTargetPiles(), null) : null);
 		if (pressedTarget != null) {
@@ -293,6 +302,9 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
 	}
 
 	public void mouseDragged(final MouseEvent e) {
+		if (pressPoint != null && pressPoint.distance(getScenePoint(e)) >= TAP_DISTANCE) {
+			moved = true;
+		}
 		if (isDragging()) {
 			e.consume();
 			if (canDrag(dragging.getPile())) {
@@ -337,7 +349,7 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
                     // e.g. turn the waste pile over
                     op = patience.findPilesOperationTo(source);
                 }
-			} else if (dropping != null && cardCount > 0) {
+			} else if (dropping != null && dropping.getPile() != source && cardCount > 0) {
                 System.out.println("Trying source -(" + cardCount + ")> target: " + source + " -> " + dropping.getPile());
                 op = patience.findPilesOperation(source, cardCount, dropping.getPile(), -1);
             }

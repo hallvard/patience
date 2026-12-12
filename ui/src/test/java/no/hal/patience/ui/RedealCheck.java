@@ -46,8 +46,7 @@ public class RedealCheck extends Application {
                 write(scene, args.get(0) + "-before.png");
                 Button redeal = (Button) scene.getRoot().lookupAll(".button").stream().filter(n -> n instanceof Button b && b.getText() != null && b.getText().startsWith("Redeal")).findFirst().get();
                 System.out.println(redeal.getText() + " visible=" + redeal.isVisible());
-                redeal.fire();
-                redeal.fire();
+                ((javafx.scene.control.ToggleButton) scene.getRoot().lookupAll(".toggle-button").iterator().next()).fire();
                 redeal.fire();
                 later(300, () -> {
                     System.out.println(redeal.getText() + " disabled=" + redeal.isDisabled());

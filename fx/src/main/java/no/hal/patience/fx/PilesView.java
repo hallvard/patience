@@ -96,17 +96,56 @@ public class PilesView extends Pane {
                 pileParent.updateLayout();
             }
         }
-        double x = 0.0, y = 0.0;
-        for (var child : getChildren()) {
-            if (child instanceof PileView pile) {
-                pile.setLayoutX(x);
-                pile.setLayoutY(y);
-                x += pile.getWidth() + getPileSpacing();
-            }
-        }
-        // the size is computed from the positions of the piles
+        // the piles are placed in the layout pass, since they change size when cards are added
         requestLayout();
 	}
+
+    private List<PileView> pileChildren() {
+        List<PileView> pileViews = new ArrayList<>();
+        for (var child : getChildren()) {
+            if (child instanceof PileView pile) {
+                pileViews.add(pile);
+            }
+        }
+        return pileViews;
+    }
+
+    @Override
+    protected void layoutChildren() {
+        super.layoutChildren();
+        double x = 0.0;
+        for (PileView pile : pileChildren()) {
+            pile.setLayoutX(x);
+            pile.setLayoutY(0.0);
+            x += pile.getWidth() + getPileSpacing();
+        }
+    }
+
+    @Override
+    protected double computePrefWidth(final double height) {
+        var pileViews = pileChildren();
+        if (pileViews.isEmpty()) {
+            return super.computePrefWidth(height);
+        }
+        double width = 0.0;
+        for (PileView pile : pileViews) {
+            width += pile.prefWidth(-1) + getPileSpacing();
+        }
+        return width - getPileSpacing();
+    }
+
+    @Override
+    protected double computePrefHeight(final double width) {
+        var pileViews = pileChildren();
+        if (pileViews.isEmpty()) {
+            return super.computePrefHeight(width);
+        }
+        double height = 0.0;
+        for (PileView pile : pileViews) {
+            height = Math.max(height, pile.prefHeight(-1));
+        }
+        return height;
+    }
 
 	//
 	

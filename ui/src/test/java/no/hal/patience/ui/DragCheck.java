@@ -52,9 +52,47 @@ public class DragCheck extends Application {
             Platform.runLater(() -> {});
             check(game.getGameName(), content);
         }
+        for (Supplier<PatienceApp> factory : PatienceLauncher.GAMES) {
+            cancelCheck(scene, factory.get());
+        }
         tapCheck(scene);
         syncCheck(scene);
         Platform.exit();
+    }
+
+    /** Drags from sources whose tap would move something, and cancels by releasing outside the piles, or back where the drag started. */
+    private void cancelCheck(Scene scene, PatienceApp game) {
+        Parent content = game.createContent();
+        scene.setRoot(content);
+        content.layout();
+        Node target = ((no.hal.patience.fx.FitPane) content).getContent();
+        var patience = no.hal.patience.fx.PatienceController.of(target).getPatience();
+        List<PileView> views = new ArrayList<>();
+        collect(content, views);
+        int tried = 0, moved = 0;
+        for (PileView from : views) {
+            if (from.getPile() == null || from.getPile().isEmpty() || patience.findPilesOperation(from.getPile(), -1) == null) {
+                continue;
+            }
+            var last = from.getCards().get(from.getCards().size() - 1);
+            Point2D start = last.localToScene(last.getBoundsInLocal().getCenterX(), last.getBoundsInLocal().getCenterY());
+            String before = patience.toString();
+            // released outside everything
+            Point2D outside = new Point2D(-100, -100);
+            Event.fireEvent(target, mouse(MouseEvent.MOUSE_PRESSED, start, 1));
+            Event.fireEvent(target, mouse(MouseEvent.MOUSE_DRAGGED, outside, 1));
+            Event.fireEvent(target, mouse(MouseEvent.MOUSE_RELEASED, outside, 1));
+            // released close to where it was pressed, after being far away
+            Event.fireEvent(target, mouse(MouseEvent.MOUSE_PRESSED, start, 1));
+            Event.fireEvent(target, mouse(MouseEvent.MOUSE_DRAGGED, outside, 1));
+            Event.fireEvent(target, mouse(MouseEvent.MOUSE_DRAGGED, start.add(3, 3), 1));
+            Event.fireEvent(target, mouse(MouseEvent.MOUSE_RELEASED, start.add(3, 3), 1));
+            tried++;
+            if (! before.equals(patience.toString())) {
+                moved++;
+            }
+        }
+        System.out.println(game.getGameName() + ": cancelled " + tried + " drags, " + moved + " moved something");
     }
 
     /** Deals the deck by tapping it until it is empty, then taps the empty deck, which should turn the waste pile over. */
