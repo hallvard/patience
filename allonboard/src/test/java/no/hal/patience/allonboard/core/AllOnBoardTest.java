@@ -21,7 +21,7 @@ public class AllOnBoardTest {
     }
 
     @Test
-    public void redealKeepsAllCardsAndTwoRedealsAreAllowed() {
+    public void redealKeepsAllCardsAndTheCountGoesBelowZero() {
         for (int n = 0; n < 50; n++) {
             AllOnBoard game = new AllOnBoard();
             game.initPiles();
@@ -29,8 +29,8 @@ public class AllOnBoardTest {
             assertEquals(2, game.getRedealsLeft());
             assertTrue(game.redeal());
             assertTrue(game.redeal());
-            assertFalse(game.redeal());
-            assertEquals(0, game.getRedealsLeft());
+            assertTrue(game.redeal());
+            assertEquals(-1, game.getRedealsLeft());
             assertEquals(52, allCards(game).stream().distinct().count());
         }
     }

@@ -18,7 +18,7 @@ public class TwoDownOneUpTest {
         first.takeCard();
         assertTrue(game.redeal());
         assertTrue(game.redeal());
-        assertFalse(game.redeal());
+        assertTrue(game.redeal());
         int cards = 0, tooBig = 0, badFaces = 0;
         for (Pile stack : game.getPiles(TwoDownOneUp.PileKinds.stacks)) {
             cards += stack.getCardCount();

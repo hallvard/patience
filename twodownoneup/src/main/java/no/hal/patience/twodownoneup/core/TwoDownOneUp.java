@@ -58,9 +58,6 @@ public class TwoDownOneUp extends Patience<TwoDownOneUp.PileKinds> implements Re
     /** The cards on the stacks are shuffled and dealt again, three on each stack, with the top card face up. */
     @Override
     public boolean redeal() {
-        if (redealsLeft <= 0) {
-            return false;
-        }
         List<Card> cards = new ArrayList<>();
         for (Pile stack : stacks) {
             cards.addAll(stack.takeCards(stack.getCardCount()));

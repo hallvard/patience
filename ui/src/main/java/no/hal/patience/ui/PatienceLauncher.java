@@ -187,10 +187,10 @@ public class PatienceLauncher extends Application {
         Button redeal = new Button();
         Runnable updateRedeal = () -> {
             var controller = (board.getCenter() instanceof FitPane pane ? PatienceController.of(pane.getContent()) : null);
-            int left = (controller != null ? controller.getRedealsLeft() : -1);
-            redeal.setManaged(left >= 0);
-            redeal.setVisible(left >= 0);
-            redeal.setDisable(left == 0);
+            boolean has = controller != null && controller.hasRedeals();
+            int left = (has ? controller.getRedealsLeft() : 0);
+            redeal.setManaged(has);
+            redeal.setVisible(has);
             redeal.setText("Redeal (" + left + ")");
         };
         redeal.setOnAction(e -> {

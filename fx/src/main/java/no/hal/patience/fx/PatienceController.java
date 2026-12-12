@@ -59,9 +59,14 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
 		return (pilesParent != null && pilesParent.getProperties().get(PatienceController.class) instanceof PatienceController<?, ?> controller ? controller : null);
 	}
 
-	/** The number of times the cards can be dealt again, or -1 if the game doesn't have that. */
+	/** Whether the game has rounds, where the cards are dealt again. */
+	public boolean hasRedeals() {
+		return patience instanceof Redealable;
+	}
+
+	/** The number of redeals left, which is negative when more have been done than meant. */
 	public int getRedealsLeft() {
-		return (patience instanceof Redealable redealable ? redealable.getRedealsLeft() : -1);
+		return (patience instanceof Redealable redealable ? redealable.getRedealsLeft() : 0);
 	}
 
 	/** Deals the cards again, if the game allows it. */

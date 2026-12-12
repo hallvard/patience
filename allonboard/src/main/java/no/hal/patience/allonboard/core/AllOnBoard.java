@@ -111,9 +111,6 @@ public class AllOnBoard extends Patience<AllOnBoard.PileKinds> implements Redeal
     /** The cards that are not in place are shuffled and dealt again after the gap in each row. */
     @Override
     public boolean redeal() {
-        if (redealsLeft <= 0) {
-            return false;
-        }
         List<Card> cards = undeal();
         Collections.shuffle(cards);
         deal(cards);
