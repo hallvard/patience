@@ -42,6 +42,7 @@ import no.hal.patience.fx.FitPane;
 import no.hal.patience.fx.GameFinishedEvent;
 import no.hal.patience.fx.ShowHintsEvent;
 import no.hal.patience.fx.PatienceApp;
+import no.hal.patience.fx.PatienceController;
 import no.hal.patience.idiot.fx.IdiotApp;
 import no.hal.patience.solitaire.fx.SolitaireApp;
 import no.hal.patience.twodownoneup.fx.TwoDownOneUpApp;
@@ -182,15 +183,33 @@ public class PatienceLauncher extends Application {
                 Event.fireEvent(pane.getContent(), new ShowHintsEvent(hints.isSelected()));
             }
         };
+        // only games with rounds have this, with the number of rounds left
+        Button redeal = new Button();
+        Runnable updateRedeal = () -> {
+            var controller = (board.getCenter() instanceof FitPane pane ? PatienceController.of(pane.getContent()) : null);
+            int left = (controller != null ? controller.getRedealsLeft() : -1);
+            redeal.setManaged(left >= 0);
+            redeal.setVisible(left >= 0);
+            redeal.setDisable(left == 0);
+            redeal.setText("Redeal (" + left + ")");
+        };
+        redeal.setOnAction(e -> {
+            if (board.getCenter() instanceof FitPane pane && PatienceController.of(pane.getContent()) != null) {
+                PatienceController.of(pane.getContent()).redeal();
+                updateRedeal.run();
+            }
+        });
         Runnable restart = () -> {
             root.getChildren().retainAll(board);
             slot.content = null;
             board.setCenter(content(slot));
             showHints.run();
+            updateRedeal.run();
         };
         Runnable start = () -> {
             board.setCenter(content(slot));
             showHints.run();
+            updateRedeal.run();
         };
         Runnable giveUp = () -> scene.setRoot(createPicker());
 
@@ -203,7 +222,9 @@ public class PatienceLauncher extends Application {
         Button games = new Button(null, chevron);
         games.setTooltip(new Tooltip("Back to the games"));
         Button newGame = new Button("New game");
-        for (var button : List.of(games, newGame, hints)) {
+        redeal.setManaged(false);
+        redeal.setVisible(false);
+        for (var button : List.of(games, newGame, hints, redeal)) {
             button.setMinHeight(44);
         }
         hints.setMinWidth(44);
@@ -214,7 +235,7 @@ public class PatienceLauncher extends Application {
         hints.setOnAction(e -> showHints.run());
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox bar = new HBox(8, games, spacer, newGame, hints);
+        HBox bar = new HBox(8, games, spacer, redeal, newGame, hints);
         bar.setPadding(new Insets(6));
         board.setTop(bar);
         start.run();

@@ -23,10 +23,12 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.transform.NonInvertibleTransformException;
 
 import no.hal.patience.Pile;
+import no.hal.patience.Redealable;
 import no.hal.patience.PilesOperation;
 import no.hal.patience.fx.util.FxUtil;
 import no.hal.patience.fx.util.NodeAlignment;
 import no.hal.patience.Patience;
+import no.hal.patience.Redealable;
 
 /**
  * Handles the input for a game whose piles views are in the given parent, found by their ids: {@code <pile or category name>View}.
@@ -39,6 +41,7 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
 
 	public PatienceController(final Pane pilesParent, final Supplier<T> patienceFactory) {
 		this.pilesParent = pilesParent;
+		pilesParent.getProperties().put(PatienceController.class, this);
 		hintsLayer.setMouseTransparent(true);
 		hintsLayer.setManaged(false);
 		pilesParent.getChildren().add(hintsLayer);
@@ -49,6 +52,23 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
 
 		createPileViews(pilesParent);
 		registerMouseListeners(pilesParent);
+	}
+
+	/** The controller of the game in the given piles parent, or null. */
+	public static PatienceController<?, ?> of(final javafx.scene.Node pilesParent) {
+		return (pilesParent != null && pilesParent.getProperties().get(PatienceController.class) instanceof PatienceController<?, ?> controller ? controller : null);
+	}
+
+	/** The number of times the cards can be dealt again, or -1 if the game doesn't have that. */
+	public int getRedealsLeft() {
+		return (patience instanceof Redealable redealable ? redealable.getRedealsLeft() : -1);
+	}
+
+	/** Deals the cards again, if the game allows it. */
+	public void redeal() {
+		if (patience instanceof Redealable redealable && redealable.redeal()) {
+			updateHints();
+		}
 	}
 
 	public T getPatience() {

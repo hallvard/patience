@@ -1,6 +1,8 @@
 package no.hal.patience.twodownoneup.core;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import no.hal.patience.Card;
@@ -10,12 +12,13 @@ import no.hal.patience.MoveCardsOperationRule;
 import no.hal.patience.Patience;
 import no.hal.patience.Pile;
 import no.hal.patience.PilesOperationRule;
+import no.hal.patience.Redealable;
 import no.hal.patience.SuitKind;
 import no.hal.patience.util.CardsPredicate;
 import no.hal.patience.util.FacesPredicate;
 import no.hal.patience.util.SuitsPredicate;
 
-public class TwoDownOneUp extends Patience<TwoDownOneUp.PileKinds> {
+public class TwoDownOneUp extends Patience<TwoDownOneUp.PileKinds> implements Redealable {
     
     private static int CARDS_PR_STACK = 3;
 
@@ -43,6 +46,36 @@ public class TwoDownOneUp extends Patience<TwoDownOneUp.PileKinds> {
             stacks[i] = Pile.of(cards);
         }
         putPiles(PileKinds.stacks, stacks);
+    }
+
+    private int redealsLeft = 2;
+
+    @Override
+    public int getRedealsLeft() {
+        return redealsLeft;
+    }
+
+    /** The cards on the stacks are shuffled and dealt again, three on each stack, with the top card face up. */
+    @Override
+    public boolean redeal() {
+        if (redealsLeft <= 0) {
+            return false;
+        }
+        List<Card> cards = new ArrayList<>();
+        for (Pile stack : stacks) {
+            cards.addAll(stack.takeCards(stack.getCardCount()));
+        }
+        Collections.shuffle(cards);
+        for (Pile stack : stacks) {
+            List<Card> stackCards = new ArrayList<>(cards.subList(0, Math.min(CARDS_PR_STACK, cards.size())));
+            cards.subList(0, stackCards.size()).clear();
+            for (int i = 0; i < stackCards.size(); i++) {
+                stackCards.get(i).setFaceDown(i < stackCards.size() - 1);
+            }
+            stack.addCards(stackCards);
+        }
+        redealsLeft--;
+        return true;
     }
 
     private PilesOperationRule<PileKinds> stacksToSuitsRule = new MoveCardsOperationRule<PileKinds>(PileKinds.stacks, PileKinds.suits)

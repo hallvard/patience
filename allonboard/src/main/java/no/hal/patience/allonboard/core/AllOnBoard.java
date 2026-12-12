@@ -1,15 +1,17 @@
 package no.hal.patience.allonboard.core;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import no.hal.patience.Card;
 import no.hal.patience.MoveCardsOperationRule;
 import no.hal.patience.Patience;
 import no.hal.patience.Pile;
+import no.hal.patience.Redealable;
 import no.hal.patience.SuitKind;
 
-public class AllOnBoard extends Patience<AllOnBoard.PileKinds> {
+public class AllOnBoard extends Patience<AllOnBoard.PileKinds> implements Redealable {
 
     private final Pile[][] slots = new Pile[SuitKind.values().length][14];
 
@@ -97,6 +99,26 @@ public class AllOnBoard extends Patience<AllOnBoard.PileKinds> {
             }
         }
         return cards;
+    }
+
+    private int redealsLeft = 2;
+
+    @Override
+    public int getRedealsLeft() {
+        return redealsLeft;
+    }
+
+    /** The cards that are not in place are shuffled and dealt again after the gap in each row. */
+    @Override
+    public boolean redeal() {
+        if (redealsLeft <= 0) {
+            return false;
+        }
+        List<Card> cards = undeal();
+        Collections.shuffle(cards);
+        deal(cards);
+        redealsLeft--;
+        return true;
     }
 
     private MoveCardsOperationRule<PileKinds> slotsToSlots = new MoveCardsOperationRule<>(PileKinds.slots, PileKinds.slots, 1);
