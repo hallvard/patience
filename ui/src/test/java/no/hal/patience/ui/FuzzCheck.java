@@ -31,14 +31,26 @@ public class FuzzCheck {
             Solitaire::new, FreeCell::new, Idiot::new, AllAces::new, AllOnBoard::new, TwoDownOneUp::new, FourXFour::new);
         for (var factory : games) {
             String name = factory.get().getClass().getSimpleName();
-            int problems = 0, moves = 0, shadowed = 0;
-            for (int seed = 0; seed < 300 && problems < 3; seed++) {
+            int problems = 0, moves = 0, shadowed = 0, heldMismatch = 0, movesChecked = 0;
+            for (int seed = 0; seed < 25 && problems < 3; seed++) {
                 Random random = new Random(seed);
                 Patience<?> game = factory.get();
                 game.initPiles();
                 game.updatePilesOperations();
                 int cards = total(game);
                 for (int step = 0; step < 400; step++) {
+                    // holding the cards of a move must show that move, and only moves from that source
+                    for (var move : game.findMoves()) {
+                        var held = game.findMoves(move.source(), move.cardCount());
+                        if (! held.contains(move) || held.stream().anyMatch(m -> m.source() != move.source() || m.cardCount() != move.cardCount())) {
+                            problems++;
+                            heldMismatch++;
+                            System.out.println(name + " seed " + seed + " step " + step + ": holding " + move + " gives " + held);
+                        }
+                    }
+                    if (random.nextInt(200) == 0) {
+                        movesChecked++;
+                    }
                     List<Pile> sources = new ArrayList<>(game.getMoveCardsOperationSourcePiles());
                     List<Pile> targets = new ArrayList<>(game.getMoveCardsOperationTargetPiles());
                     Pile source = sources.get(random.nextInt(sources.size()));

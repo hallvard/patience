@@ -86,6 +86,13 @@ public class Pile implements Iterable<Card>, Cards {
         return oldCards;
     }
 
+    /** Puts back cards that were in the pile before, without checking the constraints, as when an operation failed halfway. */
+    void restoreAllCards(List<Card> oldCards) {
+        List<Card> currentCards = this.cards;
+        this.cards = oldCards;
+        fireCardsChanged(currentCards, oldCards);
+    }
+
     protected void fireCardsChanged(List<Card> oldCards, List<Card> newCards) {
         if (cardsListeners != null) {
             for (CardsListener<Pile> listener : cardsListeners) {

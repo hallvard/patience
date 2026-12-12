@@ -53,6 +53,7 @@ public class DragCheck extends Application {
             check(game.getGameName(), content);
         }
         tapCheck(scene);
+        syncCheck(scene);
         Platform.exit();
     }
 
@@ -72,6 +73,57 @@ public class DragCheck extends Application {
         int wasteCards = waste.getPile().getCardCount();
         click(target, deck, 1);
         System.out.println("Tap on the empty deck: deck " + deck.getPile().getCardCount() + ", waste " + waste.getPile().getCardCount() + " (waste was " + wasteCards + ")");
+    }
+
+    /** Plays random taps and drags in each game, and checks after each step that every pile view shows the cards of its pile. */
+    private void syncCheck(Scene scene) {
+        for (Supplier<PatienceApp> factory : PatienceLauncher.GAMES) {
+            String name = factory.get().getGameName();
+            int problems = 0, steps = 0;
+            for (int seed = 0; seed < 40 && problems < 3; seed++) {
+                java.util.Random random = new java.util.Random(seed);
+                Parent content = factory.get().createContent();
+                scene.setRoot(content);
+                content.layout();
+                List<PileView> views = new ArrayList<>();
+                collect(content, views);
+                views.removeIf(v -> v.getPile() == null);
+                Node target = ((no.hal.patience.fx.FitPane) content).getContent();
+                for (int step = 0; step < 150; step++) {
+                    PileView from = views.get(random.nextInt(views.size()));
+                    var cards = from.getCards();
+                    var card = cards.get(random.nextInt(cards.size()));
+                    Point2D start = card.localToScene(card.getBoundsInLocal().getCenterX(), card.getBoundsInLocal().getCenterY());
+                    Event.fireEvent(target, mouse(MouseEvent.MOUSE_PRESSED, start, 1));
+                    Point2D end = start;
+                    if (random.nextBoolean()) {
+                        PileView to = views.get(random.nextInt(views.size()));
+                        var tc = to.getCards().get(to.getCards().size() - 1);
+                        end = tc.localToScene(tc.getBoundsInLocal().getCenterX(), tc.getBoundsInLocal().getCenterY());
+                        Event.fireEvent(target, mouse(MouseEvent.MOUSE_DRAGGED, end, 1));
+                    }
+                    Event.fireEvent(target, mouse(MouseEvent.MOUSE_RELEASED, end, 1));
+                    steps++;
+                    content.layout();
+                    for (PileView view : views) {
+                        var pile = view.getPile();
+                        int expected = Math.max(1, pile.getCardCount());
+                        if (view.getCards().size() != expected || view.getChildrenUnmodifiable().size() != expected
+                            || view.getChildrenUnmodifiable().stream().anyMatch(c -> c.getParent() != view)
+                            || view.getCardNames().size() != expected) {
+                            problems++;
+                            System.out.println(name + " seed " + seed + " step " + step + ": " + pile + " but the view has "
+                                + view.getCards().size() + " cards and " + view.getChildrenUnmodifiable().size() + " children, names " + view.getCardNames());
+                            break;
+                        }
+                    }
+                    if (problems > 0 && steps > 0 && problems >= 3) {
+                        break;
+                    }
+                }
+            }
+            System.out.println(name + " sync: " + steps + " steps, " + problems + " problems");
+        }
     }
 
     private void click(Node target, PileView view, int clicks) {

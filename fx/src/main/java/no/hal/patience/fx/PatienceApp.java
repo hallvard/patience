@@ -49,10 +49,14 @@ public abstract class PatienceApp extends Application {
         }
     }
 
-    public static Parent failureContent(final Throwable e) {
+    public static String stackTrace(final Throwable e) {
         final StringWriter writer = new StringWriter();
         e.printStackTrace(new PrintWriter(writer));
-        final TextArea text = new TextArea(writer.toString());
+        return writer.toString();
+    }
+
+    public static Parent failureContent(final Throwable e) {
+        final TextArea text = new TextArea(stackTrace(e));
         text.setEditable(false);
         text.setWrapText(true);
         return text;

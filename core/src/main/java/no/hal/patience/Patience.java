@@ -6,6 +6,10 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -221,9 +225,68 @@ public abstract class Patience<P extends Enum<P>> implements Iterable<Pile> {
         return null;
     }
 
+    /** A legal move of the cardCount top cards of the source to the target. */
+    public record Move(Pile source, int cardCount, Pile target) {
+    }
+
+    /**
+     * Finds all the legal moves, one for each pair of a source and a target pile, using the fewest cards that can be moved.
+     * Of the empty piles of the same kind, e.g. free cells, only the first is a target, since they are equivalent.
+     */
+    public List<Move> findMoves() {
+        List<Move> moves = new ArrayList<>();
+        for (Pile source : new LinkedHashSet<>(getMoveCardsOperationSourcePiles())) {
+            moves.addAll(findMoves(source, -1));
+        }
+        return moves;
+    }
+
+    /**
+     * Finds the legal moves of cards from the source pile, one for each target pile, as {@link #findMoves()}.
+     * If cardCount is positive, only moves of that many cards are found, as when that many cards are held, otherwise
+     * the fewest cards that can be moved are used.
+     */
+    public List<Move> findMoves(Pile source, int cardCount) {
+        List<Move> moves = new ArrayList<>();
+        Set<Enum<P>> emptyKindsDone = new HashSet<>();
+        for (Pile target : new LinkedHashSet<>(getMoveCardsOperationTargetPiles())) {
+            if (source == target) {
+                continue;
+            }
+            Enum<P> emptyKind = (target.isEmpty() ? getPileKind(target) : null);
+            if (emptyKind != null && emptyKindsDone.contains(emptyKind)) {
+                continue;
+            }
+            int first = (cardCount > 0 ? cardCount : 1), last = (cardCount > 0 ? cardCount : source.getCardCount());
+            for (int count = first; count <= Math.min(last, source.getCardCount()); count++) {
+                if (findPilesOperation(source, count, target, -1) != null) {
+                    moves.add(new Move(source, count, target));
+                    if (emptyKind != null) {
+                        emptyKindsDone.add(emptyKind);
+                    }
+                    break;
+                }
+            }
+        }
+        return moves;
+    }
+
     public boolean performPilesOperation(PilesOperation op) {
         if (op.canApply()) {
-            op.apply();
+            // an operation that fails halfway, e.g. after the cards are removed and before they are added, must not lose cards
+            Map<Pile, List<Card>> pileCards = new HashMap<>();
+            Map<Card, Boolean> faceDown = new HashMap<>();
+            for (Pile pile : this) {
+                pileCards.put(pile, pile.getAllCards());
+                pile.getAllCards().forEach(card -> faceDown.put(card, card.isFaceDown()));
+            }
+            try {
+                op.apply();
+            } catch (RuntimeException | Error e) {
+                faceDown.forEach(Card::setFaceDown);
+                pileCards.forEach(Pile::restoreAllCards);
+                throw e;
+            }
             return true;
         }
         return false;

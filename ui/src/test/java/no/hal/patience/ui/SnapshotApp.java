@@ -34,11 +34,21 @@ public class SnapshotApp extends Application {
         if (num >= PatienceLauncher.GAMES.size()) {
             // the message shown when a game is won
             javafx.event.Event.fireEvent(scene.getRoot().lookup("#stacksView"), new no.hal.patience.fx.GameFinishedEvent(true));
-            snapshot(scene, new File(dir, "won.png"), Platform::exit);
+            snapshot(scene, new File(dir, "won.png"), () -> {
+                // the error shown when handling input fails
+                javafx.event.Event.fireEvent(scene.getRoot().lookup("#stacksView"),
+                    new no.hal.patience.fx.GameErrorEvent(new IllegalStateException("A test failure, after the cards were removed")));
+                snapshot(scene, new File(dir, "error.png"), Platform::exit);
+            });
             return;
         }
         var game = PatienceLauncher.GAMES.get(num).get();
         scene.setRoot(launcher.createGame(() -> game));
+        if (getParameters().getRaw().size() > 3) {
+            // the fourth argument turns the legal moves on
+            var board = (javafx.scene.layout.BorderPane) ((javafx.scene.layout.StackPane) scene.getRoot()).getChildren().get(0);
+            javafx.event.Event.fireEvent(((no.hal.patience.fx.FitPane) board.getCenter()).getContent(), new no.hal.patience.fx.ShowHintsEvent(true));
+        }
         snapshot(scene, new File(dir, game.getGameName() + ".png"), () -> next(launcher, scene, num + 1, dir));
     }
 

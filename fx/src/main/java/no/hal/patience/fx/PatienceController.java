@@ -3,13 +3,21 @@ package no.hal.patience.fx;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import javafx.event.Event;
 import javafx.geometry.Point2D;
+import javafx.application.Platform;
+import javafx.scene.Group;
 import javafx.scene.Node;
+import javafx.scene.layout.Pane;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Line;
+import javafx.scene.shape.Polygon;
+import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.Parent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.transform.NonInvertibleTransformException;
@@ -27,10 +35,14 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
 
 	protected T patience;
 
-	private final Parent pilesParent;
+	private final Pane pilesParent;
 
-	public PatienceController(final Parent pilesParent, final Supplier<T> patienceFactory) {
+	public PatienceController(final Pane pilesParent, final Supplier<T> patienceFactory) {
 		this.pilesParent = pilesParent;
+		hintsLayer.setMouseTransparent(true);
+		hintsLayer.setManaged(false);
+		pilesParent.getChildren().add(hintsLayer);
+		pilesParent.addEventHandler(ShowHintsEvent.SHOW_HINTS, e -> setShowHints(e.isShow()));
 		patience = patienceFactory.get();
 		patience.initPiles();
 		patience.updatePilesOperations();
@@ -41,6 +53,76 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
 
 	public T getPatience() {
 		return patience;
+	}
+
+	// the legal moves as arrows, drawn above the piles, which is the same node as the piles parent so it is scaled with it
+	private final Group hintsLayer = new Group();
+	private boolean showHints = false;
+
+	public void setShowHints(final boolean showHints) {
+		this.showHints = showHints;
+		updateHints();
+	}
+
+	/** Redraws the arrows, when the layout is done, since the positions of the cards are used. */
+	private void updateHints() {
+		hintsLayer.getChildren().clear();
+		if (showHints) {
+			Platform.runLater(this::drawHints);
+		}
+	}
+
+	private void drawHints() {
+		hintsLayer.getChildren().clear();
+		if (! showHints) {
+			return;
+		}
+		try {
+			// while a card is held, only the moves of the held cards are shown
+			final var moves = (dragging != null
+				? patience.findMoves(dragging.getPile(), dragging.getPile().getCardCount() - dragging.getDragPos())
+				: patience.findMoves());
+			for (var move : moves) {
+				final PileView sourceView = pileViewMap.get(move.source()), targetView = pileViewMap.get(move.target());
+				if (sourceView == null || targetView == null || sourceView.getCards().isEmpty() || targetView.getCards().isEmpty()) {
+					continue;
+				}
+				final Node sourceCard = sourceView.getCards().get(Math.max(0, sourceView.getCards().size() - move.cardCount()));
+				final Node targetCard = targetView.getCards().get(targetView.getCards().size() - 1);
+				hintsLayer.getChildren().addAll(arrow(center(sourceCard), center(targetCard)));
+			}
+		} catch (final Throwable e) {
+			e.printStackTrace();
+			Event.fireEvent(getPilesParent(), new GameErrorEvent(e));
+		}
+	}
+
+	private Point2D center(final Node card) {
+		final var bounds = card.getBoundsInLocal();
+		return hintsLayer.sceneToLocal(card.localToScene(bounds.getCenterX(), bounds.getCenterY()));
+	}
+
+	private static List<Node> arrow(final Point2D from, final Point2D to) {
+		final double length = from.distance(to);
+		if (length < 1.0) {
+			return List.of();
+		}
+		final Color color = Color.rgb(255, 140, 0, 0.85);
+		final double headSize = 28.0;
+		final Point2D direction = to.subtract(from).normalize();
+		final Point2D side = new Point2D(-direction.getY(), direction.getX());
+		// the head ends at the target, and the line at the base of the head
+		final Point2D base = to.subtract(direction.multiply(headSize));
+		final Line line = new Line(from.getX(), from.getY(), base.getX(), base.getY());
+		line.setStroke(color);
+		line.setStrokeWidth(8.0);
+		line.setStrokeLineCap(StrokeLineCap.ROUND);
+		final Polygon head = new Polygon(
+			to.getX(), to.getY(),
+			base.getX() + side.getX() * headSize * 0.6, base.getY() + side.getY() * headSize * 0.6,
+			base.getX() - side.getX() * headSize * 0.6, base.getY() - side.getY() * headSize * 0.6);
+		head.setFill(color);
+		return List.of(line, head);
 	}
 
 	protected Parent getPilesParent() {
@@ -70,9 +152,9 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
     }
 
     protected void registerMouseListeners(Parent pilesParent) {
-        pilesParent.setOnMousePressed(this::mousePressed);
-        pilesParent.setOnMouseDragged(this::mouseDragged);
-        pilesParent.setOnMouseReleased(this::mouseReleased);
+        pilesParent.setOnMousePressed(e -> guarded(() -> mousePressed(e)));
+        pilesParent.setOnMouseDragged(e -> guarded(() -> mouseDragged(e)));
+        pilesParent.setOnMouseReleased(e -> guarded(() -> mouseReleased(e)));
     }
 
     protected Collection<PileView> createPileViews(Collection<Pile> piles) {
@@ -131,6 +213,25 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
 		return pressPoint != null && pressPoint.distance(scenePoint) < TAP_DISTANCE;
 	}
 
+	/**
+	 * Runs the handling of an input event. A failure is not lost in the event thread, where it can't be seen on a phone,
+	 * but is shown by whoever handles the error event, after the dragging has been ended.
+	 */
+	private void guarded(final Runnable handler) {
+		try {
+			handler.run();
+		} catch (final Throwable e) {
+			e.printStackTrace();
+			if (dragging != null) {
+				dragging.stopDragging(null);
+				updateViewOrder(dragging, 0.0);
+				dragging = null;
+			}
+			pressedTarget = null;
+			Event.fireEvent(getPilesParent(), new GameErrorEvent(e));
+		}
+	}
+
 	private PileView dragging = null;
 
 	public void mousePressed(final MouseEvent e) {
@@ -146,6 +247,7 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
 		if (dragging != null) {
 			e.consume();
             dragging.startDragging(scenePoint, null, -1);
+            updateHints();
             updateViewOrder(dragging, -1.0);
 			updateDragStatus(dragging.getPile(), dragging.getDragPos(), null);
 		}
@@ -220,12 +322,14 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
                 op = patience.findPilesOperation(source, cardCount, dropping.getPile(), -1);
             }
             perform(op);
+            updateHints();
 		}
 	}
 
 	private void perform(final PilesOperation op) {
 		if (op != null) {
 			Boolean result = patience.performPilesOperationAndUpdate(op);
+			updateHints();
 			if (result != null) {
 				doFinished(result);
 			}
