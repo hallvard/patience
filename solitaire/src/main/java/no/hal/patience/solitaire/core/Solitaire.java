@@ -67,6 +67,7 @@ public class Solitaire extends Patience<Solitaire.PileKinds> {
     private PilesOperationRule<PileKinds> deck2ToStacksRule = new MoveCardsOperationRule<PileKinds>(PileKinds.deck2, PileKinds.stacks, 1)
             .targetPreCondition(SizePredicate.nonEmpty());
     private AbstractMoveCardsOperationRule<PileKinds> deck2ToEmptyStacksRule = new MoveCardsOperationRule<PileKinds>(PileKinds.deck2, PileKinds.stacks, 1)
+            .movedCardsConstraint(FacesPredicate.sameAs(13).ofBottomCard())
             .targetPreCondition(SizePredicate.empty());
     private PilesOperationRule<PileKinds> deck2ToSuitsRule = new MoveCardsOperationRule<PileKinds>(PileKinds.deck2, PileKinds.suits, 1);
     private PilesOperationRule<PileKinds> stacksToSuitsRule = new MoveCardsOperationRule<PileKinds>(PileKinds.stacks, PileKinds.suits, 1)
@@ -100,7 +101,6 @@ public class Solitaire extends Patience<Solitaire.PileKinds> {
             clearPilesOperationRules();
             return true;
         }
-        // deck2ToEmptyStacksRule.movedCardsConstraint(getSafeKingsCount() == 4 ? FacesPredicate.sameAs(13) : null);
         return super.updatePilesOperations();
     }
 

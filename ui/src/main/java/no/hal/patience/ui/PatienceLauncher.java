@@ -99,6 +99,17 @@ public class PatienceLauncher extends Application {
             tile.setContentDisplay(ContentDisplay.TOP);
             tile.setStyle("-fx-font-size: 18px;");
             tile.setOnAction(e -> zoomInto(preview, game, content));
+            // a press that moved is a scroll, not a tap
+            final double[] pressed = new double[2];
+            tile.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, e -> {
+                pressed[0] = e.getScreenX();
+                pressed[1] = e.getScreenY();
+            });
+            tile.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_RELEASED, e -> {
+                if (Math.hypot(e.getScreenX() - pressed[0], e.getScreenY() - pressed[1]) > 12) {
+                    tile.disarm();
+                }
+            });
             tiles.getChildren().add(tile);
         }
         ScrollPane scroll = new ScrollPane(tiles);
