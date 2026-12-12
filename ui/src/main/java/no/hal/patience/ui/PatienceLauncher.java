@@ -7,6 +7,18 @@ import javafx.application.Application;
 import javafx.event.Event;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.animation.Interpolator;
+import javafx.animation.ParallelTransition;
+import javafx.animation.ScaleTransition;
+import javafx.animation.TranslateTransition;
+import javafx.geometry.Bounds;
+import javafx.scene.Node;
+import javafx.scene.control.ContentDisplay;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.shape.Rectangle;
+import javafx.util.Duration;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -63,26 +75,73 @@ public class PatienceLauncher extends Application {
         }
     }
 
+    private static final double TILE_WIDTH = 280, TILE_HEIGHT = 170;
+
+    /**
+     * A tile for each game, with a real game, scaled down, which is the game that is zoomed in to when the tile is clicked.
+     * The tiles wrap to the width of the window, and scroll if they don't fit.
+     */
     public Parent createPicker() {
-        VBox box = new VBox(12);
-        box.setAlignment(Pos.CENTER);
-        box.setPadding(new Insets(24));
+        FlowPane tiles = new FlowPane(16, 16);
+        tiles.setAlignment(Pos.TOP_CENTER);
+        tiles.setPadding(new Insets(16));
         for (var factory : GAMES) {
             PatienceApp game = factory.get();
-            Button button = new Button(game.getGameName());
-            button.setMaxWidth(Double.MAX_VALUE);
-            button.setMinHeight(56);
-            button.setStyle("-fx-font-size: 20px;");
-            button.setOnAction(e -> scene.setRoot(guarded(() -> createGame(factory))));
-            box.getChildren().add(button);
+            // the preview is a game of its own, with the mouse switched off, and clipped to the tile
+            Parent content = guarded(game::createContent);
+            StackPane preview = new StackPane(content);
+            preview.setMinSize(TILE_WIDTH, TILE_HEIGHT);
+            preview.setPrefSize(TILE_WIDTH, TILE_HEIGHT);
+            preview.setMaxSize(TILE_WIDTH, TILE_HEIGHT);
+            preview.setClip(new Rectangle(TILE_WIDTH, TILE_HEIGHT));
+            preview.setMouseTransparent(true);
+            Button tile = new Button(game.getGameName(), preview);
+            tile.setContentDisplay(ContentDisplay.TOP);
+            tile.setStyle("-fx-font-size: 18px;");
+            tile.setOnAction(e -> zoomInto(preview, game, content));
+            tiles.getChildren().add(tile);
         }
-        box.setMaxWidth(420);
-        BorderPane root = new BorderPane(box);
-        return guarded(() -> root);
+        ScrollPane scroll = new ScrollPane(tiles);
+        scroll.setFitToWidth(true);
+        scroll.setStyle("-fx-background-color: transparent;");
+        return scroll;
+    }
+
+    /** Shows the game from the preview, which grows from the size and place of the preview to fill the window. */
+    private void zoomInto(final Node preview, final PatienceApp game, final Parent content) {
+        final Parent picker = scene.getRoot();
+        final Bounds tile = preview.localToScene(preview.getBoundsInLocal());
+        // the picker stays as a picture behind the game, while it grows
+        final ImageView background = new ImageView(picker.snapshot(null, null));
+        final Parent gameRoot = guarded(() -> createGame(game, content));
+        final StackPane stack = new StackPane(background, gameRoot);
+        final double width = scene.getWidth(), height = scene.getHeight();
+        gameRoot.setScaleX(tile.getWidth() / width);
+        gameRoot.setScaleY(tile.getHeight() / height);
+        gameRoot.setTranslateX(tile.getCenterX() - width / 2.0);
+        gameRoot.setTranslateY(tile.getCenterY() - height / 2.0);
+        scene.setRoot(stack);
+        final ScaleTransition scale = new ScaleTransition(Duration.millis(280), gameRoot);
+        scale.setToX(1.0);
+        scale.setToY(1.0);
+        final TranslateTransition move = new TranslateTransition(Duration.millis(280), gameRoot);
+        move.setToX(0.0);
+        move.setToY(0.0);
+        final ParallelTransition zoom = new ParallelTransition(scale, move);
+        zoom.setInterpolator(Interpolator.EASE_OUT);
+        zoom.setOnFinished(e -> {
+            stack.getChildren().remove(gameRoot);
+            scene.setRoot(gameRoot);
+        });
+        zoom.play();
     }
 
     public Parent createGame(final Supplier<PatienceApp> factory) {
-        PatienceApp game = factory.get();
+        return createGame(factory.get(), null);
+    }
+
+    /** The first content of the game is the given one, e.g. the game in a preview, if it is not null. */
+    private Parent createGame(final PatienceApp game, final Parent firstContent) {
         BorderPane board = new BorderPane();
         StackPane root = new StackPane(board);
         ToggleButton hints = new ToggleButton("?");
@@ -96,6 +155,14 @@ public class PatienceLauncher extends Application {
             root.getChildren().retainAll(board);
             board.setCenter(guarded(game::createContent));
             showHints.run();
+        };
+        Runnable start = () -> {
+            if (firstContent != null) {
+                board.setCenter(firstContent);
+                showHints.run();
+            } else {
+                restart.run();
+            }
         };
         Runnable giveUp = () -> scene.setRoot(createPicker());
 
@@ -114,7 +181,7 @@ public class PatienceLauncher extends Application {
         HBox bar = new HBox(8, games, spacer, newGame, hints);
         bar.setPadding(new Insets(6));
         board.setTop(bar);
-        restart.run();
+        start.run();
 
         // the controller fires this event from the piles when the game is finished
         root.addEventHandler(GameFinishedEvent.GAME_FINISHED, e -> {
