@@ -58,6 +58,25 @@ public class PatienceLauncher extends Application {
 
     private Scene scene;
 
+    /** One ongoing game of each kind, shown scaled down in the picker, and in full size when zoomed into. */
+    private static class Slot {
+        final PatienceApp app;
+        Parent content;
+        Slot(final PatienceApp app) {
+            this.app = app;
+        }
+    }
+
+    private final List<Slot> slots = GAMES.stream().map(factory -> new Slot(factory.get())).toList();
+    private boolean showingHints = false;
+
+    private Parent content(final Slot slot) {
+        if (slot.content == null) {
+            slot.content = guarded(slot.app::createContent);
+        }
+        return slot.content;
+    }
+
     @Override
     public void start(final Stage stage) {
         scene = new Scene(createPicker());
@@ -85,11 +104,10 @@ public class PatienceLauncher extends Application {
         FlowPane tiles = new FlowPane(16, 16);
         tiles.setAlignment(Pos.TOP_CENTER);
         tiles.setPadding(new Insets(16));
-        for (var factory : GAMES) {
-            PatienceApp game = factory.get();
-            // the preview is a game of its own, with the mouse switched off, and clipped to the tile
-            Parent content = guarded(game::createContent);
-            StackPane preview = new StackPane(content);
+        for (Slot slot : slots) {
+            PatienceApp game = slot.app;
+            // the preview is the ongoing game, with the mouse switched off, and clipped to the tile
+            StackPane preview = new StackPane(content(slot));
             preview.setMinSize(TILE_WIDTH, TILE_HEIGHT);
             preview.setPrefSize(TILE_WIDTH, TILE_HEIGHT);
             preview.setMaxSize(TILE_WIDTH, TILE_HEIGHT);
@@ -98,7 +116,7 @@ public class PatienceLauncher extends Application {
             Button tile = new Button(game.getGameName(), preview);
             tile.setContentDisplay(ContentDisplay.TOP);
             tile.setStyle("-fx-font-size: 18px;");
-            tile.setOnAction(e -> zoomInto(preview, game, content));
+            tile.setOnAction(e -> zoomInto(preview, slot));
             // a press that moved is a scroll, not a tap
             final double[] pressed = new double[2];
             tile.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, e -> {
@@ -119,12 +137,12 @@ public class PatienceLauncher extends Application {
     }
 
     /** Shows the game from the preview, which grows from the size and place of the preview to fill the window. */
-    private void zoomInto(final Node preview, final PatienceApp game, final Parent content) {
+    private void zoomInto(final Node preview, final Slot slot) {
         final Parent picker = scene.getRoot();
         final Bounds tile = preview.localToScene(preview.getBoundsInLocal());
         // the picker stays as a picture behind the game, while it grows
         final ImageView background = new ImageView(picker.snapshot(null, null));
-        final Parent gameRoot = guarded(() -> createGame(game, content));
+        final Parent gameRoot = guarded(() -> createGame(slot));
         final StackPane stack = new StackPane(background, gameRoot);
         final double width = scene.getWidth(), height = scene.getHeight();
         gameRoot.setScaleX(tile.getWidth() / width);
@@ -148,41 +166,48 @@ public class PatienceLauncher extends Application {
     }
 
     public Parent createGame(final Supplier<PatienceApp> factory) {
-        return createGame(factory.get(), null);
+        return createGame(new Slot(factory.get()));
     }
 
-    /** The first content of the game is the given one, e.g. the game in a preview, if it is not null. */
-    private Parent createGame(final PatienceApp game, final Parent firstContent) {
+    /** Shows the ongoing game of the slot, which is moved here from the picker. */
+    private Parent createGame(final Slot slot) {
         BorderPane board = new BorderPane();
         StackPane root = new StackPane(board);
         ToggleButton hints = new ToggleButton("?");
+        hints.setSelected(showingHints);
         Runnable showHints = () -> {
             // the new game is told whether to show the legal moves
+            showingHints = hints.isSelected();
             if (board.getCenter() instanceof FitPane pane) {
                 Event.fireEvent(pane.getContent(), new ShowHintsEvent(hints.isSelected()));
             }
         };
         Runnable restart = () -> {
             root.getChildren().retainAll(board);
-            board.setCenter(guarded(game::createContent));
+            slot.content = null;
+            board.setCenter(content(slot));
             showHints.run();
         };
         Runnable start = () -> {
-            if (firstContent != null) {
-                board.setCenter(firstContent);
-                showHints.run();
-            } else {
-                restart.run();
-            }
+            board.setCenter(content(slot));
+            showHints.run();
         };
         Runnable giveUp = () -> scene.setRoot(createPicker());
 
-        Button games = new Button("Games");
+        // the usual back button: a drawn chevron, so it does not depend on fonts
+        javafx.scene.shape.Polyline chevron = new javafx.scene.shape.Polyline(10, 0, 0, 10, 10, 20);
+        chevron.setStroke(javafx.scene.paint.Color.DARKSLATEGRAY);
+        chevron.setStrokeWidth(3);
+        chevron.setStrokeLineCap(javafx.scene.shape.StrokeLineCap.ROUND);
+        chevron.setStrokeLineJoin(javafx.scene.shape.StrokeLineJoin.ROUND);
+        Button games = new Button(null, chevron);
+        games.setTooltip(new Tooltip("Back to the games"));
         Button newGame = new Button("New game");
         for (var button : List.of(games, newGame, hints)) {
             button.setMinHeight(44);
         }
         hints.setMinWidth(44);
+        games.setMinWidth(44);
         hints.setTooltip(new Tooltip("Show the legal moves"));
         games.setOnAction(e -> giveUp.run());
         newGame.setOnAction(e -> restart.run());
@@ -197,6 +222,8 @@ public class PatienceLauncher extends Application {
         // the controller fires this event from the piles when the game is finished
         root.addEventHandler(GameFinishedEvent.GAME_FINISHED, e -> {
             root.getChildren().retainAll(board);
+            // a finished game is not kept, the next one is started when the game is shown again
+            slot.content = null;
             root.getChildren().add(createFinishedMessage(e.isWon(), restart, giveUp));
         });
         root.addEventHandler(GameErrorEvent.GAME_ERROR, e -> {
