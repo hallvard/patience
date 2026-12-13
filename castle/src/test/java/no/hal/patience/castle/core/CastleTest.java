@@ -114,22 +114,18 @@ public class CastleTest {
     }
 
     @Test
-    public void redealPutsTheWasteBelowTheDeckInTheSameOrder() {
+    public void tappingTheEmptyDeckTurnsTheWasteOverInTheSameOrder() {
         Castle game = newGame();
         Pile deck = game.getPile(Castle.PileKinds.deck), waste = game.getPile(Castle.PileKinds.waste);
         var original = deck.getAllCards();
-        for (int i = 0; i < 5; i++) {
+        assertNull(game.findPilesOperationTo(deck));
+        while (! deck.isEmpty()) {
             game.performPilesOperationAndUpdate(game.findPilesOperation(deck, 1));
         }
-        assertEquals(5, waste.getCardCount());
-        assertEquals(0, game.getRedealsLeft());
-        assertTrue(game.redeal());
-        assertEquals(-1, game.getRedealsLeft());
+        assertEquals(original.size(), waste.getCardCount());
+        game.performPilesOperationAndUpdate(game.findPilesOperationTo(deck));
         assertTrue(waste.isEmpty());
-        // the dealt cards are below the others, and are dealt again after them, in the order they were dealt
-        var expected = new ArrayList<>(original.subList(original.size() - 5, original.size()));
-        expected.addAll(original.subList(0, original.size() - 5));
-        assertEquals(expected, deck.getAllCards());
+        assertEquals(original, deck.getAllCards());
         assertTrue(deck.getAllCards().stream().allMatch(Card::isFaceDown));
     }
 }

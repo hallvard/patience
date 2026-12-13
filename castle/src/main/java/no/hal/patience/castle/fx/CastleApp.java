@@ -35,6 +35,10 @@ public class CastleApp extends PatienceApp {
                     final int col = num - Castle.index(row, 0);
                     pile.relocate((Castle.ROWS - 1 - row) * PITCH / 2 + col * PITCH, row * CARD_HEIGHT / 2);
                     pile.setVisible(! pile.getPile().isEmpty());
+                    if (pile.getProperties().putIfAbsent("castleListener", true) == null) {
+                        // an emptied pile is hidden at once, so its empty slot doesn't cover the card that is revealed
+                        pile.getCards().addListener((javafx.collections.ListChangeListener<Object>) c -> pile.setVisible(! pile.getPile().isEmpty()));
+                    }
                     num++;
                 }
             }

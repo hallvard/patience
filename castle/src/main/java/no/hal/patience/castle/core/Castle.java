@@ -11,7 +11,6 @@ import no.hal.patience.Patience;
 import no.hal.patience.Pile;
 import no.hal.patience.PilesOperation;
 import no.hal.patience.PilesOperationRule;
-import no.hal.patience.Redealable;
 import no.hal.patience.util.CardsPredicate;
 import no.hal.patience.util.FacesPredicate;
 import no.hal.patience.util.SizePredicate;
@@ -21,7 +20,7 @@ import no.hal.patience.util.SizePredicate;
  * Two uncovered cards that add up to 13 (ace is 1, jack 11, queen 12) are removed, and so is an uncovered king. The cards
  * that are not in the castle are turned one by one, and the top one can be used as an uncovered card. Done when the castle is gone.
  */
-public class Castle extends Patience<Castle.PileKinds> implements Redealable {
+public class Castle extends Patience<Castle.PileKinds> {
 
     public static final int ROWS = 7;
 
@@ -96,34 +95,34 @@ public class Castle extends Patience<Castle.PileKinds> implements Redealable {
     private final PilesOperationRule<PileKinds> dealRule = new MoveCardsOperationRule<PileKinds>(PileKinds.deck, PileKinds.waste, 1)
             .options(new MoveCardsOperation.Options().turning());
 
+    /** Tapping the empty deck turns the waste over onto it, so the cards are dealt again in the same order. */
+    private final PilesOperationRule<PileKinds> redealRule = new AbstractMoveCardsOperationRule<PileKinds>(PileKinds.waste, PileKinds.deck, -1) {
+        @Override
+        public PilesOperation createPilesOperation(final Pile from, final int cardCount, final Pile to, final int targetPos) {
+            return new PilesOperation() {
+                @Override
+                public boolean canApply() {
+                    return to.isEmpty() && ! from.isEmpty();
+                }
+                @Override
+                public void apply() {
+                    List<Card> cards = new ArrayList<>(from.takeCards(from.getCardCount()));
+                    java.util.Collections.reverse(cards);
+                    cards.forEach(card -> card.setFaceDown(true));
+                    to.addCards(cards);
+                }
+            };
+        }
+    }.sourcePreCondition(NON_EMPTY).targetPreCondition(SizePredicate.empty());
+
     @Override
     public void initPilesOperationRules() {
         super.initPilesOperationRules();
         addPilesOperationRules(List.of(
             kingRule(PileKinds.castle), kingRule(PileKinds.waste),
             pairRule(PileKinds.castle, PileKinds.castle), pairRule(PileKinds.waste, PileKinds.castle), pairRule(PileKinds.castle, PileKinds.waste),
-            dealRule
+            dealRule, redealRule
         ));
-    }
-
-    // the cards are dealt once, so none are meant to be dealt again, but it can be done, and is then counted below zero
-    private int redealsLeft = 0;
-
-    @Override
-    public int getRedealsLeft() {
-        return redealsLeft;
-    }
-
-    /** The waste is turned over and put below the cards in the deck, so they are dealt again in the same order. */
-    @Override
-    public boolean redeal() {
-        Pile waste = getPile(PileKinds.waste), deck = getPile(PileKinds.deck);
-        List<Card> cards = new ArrayList<>(waste.takeCards(waste.getCardCount()));
-        java.util.Collections.reverse(cards);
-        cards.forEach(card -> card.setFaceDown(true));
-        deck.insertCards(0, cards);
-        redealsLeft--;
-        return true;
     }
 
     @Override
