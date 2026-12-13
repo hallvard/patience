@@ -162,7 +162,30 @@ public class PileView extends Region implements CardsListener<Pile> {
 	}
 
 	protected void updateLayout() {
-        double x = 0.0, y = 0.0;
+        // turned cards stick out, so the pile starts at the left and top of the cards, and its size includes them
+        double minX = 0.0, minY = 0.0, maxX = 0.0, maxY = 0.0;
+        if (fanAngle != 0.0) {
+            double px = 0.0, py = 0.0;
+            int num = 0;
+            for (final CardView cardNode : cards) {
+                final double w = cardNode.prefWidth(-1), h = cardNode.prefHeight(-1), radians = Math.toRadians(getCardAngle(num, cards.size()));
+                final double sin = Math.sin(radians), cos = Math.cos(radians);
+                for (final double[] corner : new double[][] { { 0, 0 }, { w, 0 }, { 0, h }, { w, h } }) {
+                    // the card is turned around the middle of its bottom
+                    final double dx = corner[0] - w / 2.0, dy = corner[1] - h;
+                    final double cx = px + w / 2.0 + dx * cos - dy * sin, cy = py + h + dx * sin + dy * cos;
+                    minX = Math.min(minX, cx);
+                    maxX = Math.max(maxX, cx);
+                    minY = Math.min(minY, cy);
+                    maxY = Math.max(maxY, cy);
+                }
+                final Dimension2D offset = getCardOffset(cardNode, num, cards.size());
+                px += offset.getWidth();
+                py += offset.getHeight();
+                num++;
+            }
+        }
+        double x = -minX, y = -minY;
         double tx = 0.0, ty = 0.0;
         double width = 0.0, height = 0.0;
         int cardNum = 0, cardCount = 0;
@@ -183,8 +206,7 @@ public class PileView extends Region implements CardsListener<Pile> {
 			cardNode.setLayoutX(x - cardNode.prefWidth(-1) * (1.0 - getCardScaling()) / 2.0);
 			cardNode.setLayoutY(y - cardNode.prefHeight(-1) * (1.0 - getCardScaling()) / 2.0);
             if (fanAngle != 0.0) {
-                final double angle = (cardNum - (cards.size() - 1) / 2.0) * fanAngle;
-                cardNode.getTransforms().setAll(new Rotate(angle, cardNode.prefWidth(-1) / 2.0, cardNode.prefHeight(-1)));
+                cardNode.getTransforms().setAll(new Rotate(getCardAngle(cardNum, cards.size()), cardNode.prefWidth(-1) / 2.0, cardNode.prefHeight(-1)));
             } else if (! cardNode.getTransforms().isEmpty()) {
                 cardNode.getTransforms().clear();
             }
@@ -198,6 +220,10 @@ public class PileView extends Region implements CardsListener<Pile> {
 			x += offset.getWidth();
             y += offset.getHeight();
 			cardNum++;
+		}
+		if (fanAngle != 0.0 && ! cards.isEmpty()) {
+			width = maxX - minX;
+			height = maxY - minY;
 		}
 		contentWidth = width;
 		contentHeight = height;
@@ -243,6 +269,14 @@ public class PileView extends Region implements CardsListener<Pile> {
 		}
 	}
 
+	// the cards are centered around straight up, but the whole fan is not wider than a fan of four cards
+	private static final int MAX_FAN_STEPS = 3;
+
+	private double getCardAngle(final int cardPos, final int cardCount) {
+		final double step = (cardCount > MAX_FAN_STEPS + 1 ? fanAngle * MAX_FAN_STEPS / (cardCount - 1) : fanAngle);
+		return (cardPos - (cardCount - 1) / 2.0) * step;
+	}
+
 	protected Dimension2D getCardOffset(final CardView cardNode, final int cardPos, final int cardCount) {
 		if (maxFannedCards > 0 && cardPos < cardCount - maxFannedCards) {
 			return new Dimension2D(0.0, 0.0);
@@ -266,6 +300,22 @@ public class PileView extends Region implements CardsListener<Pile> {
 			}
 		}
 		return -1;
+	}
+
+	/**
+	 * Whether the point is over the bottom card, i.e. the first one, and not over another card. The top cards are not
+	 * looked at, as they are the ones being dragged, and are somewhere else.
+	 */
+	public boolean isOverBottomCard(final Point2D scenePoint, final int ignoredTopCards) {
+		if (cards.size() < 2) {
+			return false;
+		}
+		for (int i = cards.size() - 1 - ignoredTopCards; i >= 0; i--) {
+			if (cards.get(i).contains(cards.get(i).sceneToLocal(scenePoint))) {
+				return i == 0;
+			}
+		}
+		return false;
 	}
 
 	public void startDragging(final Point2D point, final CardView node, final int dragCardCount) {

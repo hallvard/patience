@@ -8,9 +8,11 @@ import java.util.List;
 import no.hal.patience.Card;
 import no.hal.patience.CardKind;
 import no.hal.patience.MoveCardsOperation;
+import no.hal.patience.AbstractMoveCardsOperationRule;
 import no.hal.patience.MoveCardsOperationRule;
 import no.hal.patience.Patience;
 import no.hal.patience.Pile;
+import no.hal.patience.PilesOperation;
 import no.hal.patience.PilesOperationRule;
 import no.hal.patience.Redealable;
 import no.hal.patience.SuitKind;
@@ -84,12 +86,27 @@ public class Fan extends Patience<Fan.PileKinds> implements Redealable {
             .targetPreCondition(CardsPredicate.faceUp().ofTopCard())
             .combinedCardsConstraint(SuitsPredicate.same().and(FacesPredicate.increasing()));
 
+    /**
+     * A king on top of a fan can be moved to the bottom of the same fan. It is only found for the bottom position, which a gesture
+     * gives, and not when looking for a pile to move to, as in hints and taps.
+     */
+    private PilesOperationRule<PileKinds> kingToBottomRule = new AbstractMoveCardsOperationRule<PileKinds>(PileKinds.fans, PileKinds.fans, 1) {
+        @Override
+        public PilesOperation createPilesOperation(final Pile source, final int cardCount, final Pile target, final int targetPos) {
+            return new MoveCardsOperation(source, cardCount, target, targetPos);
+        }
+        @Override
+        public PilesOperation accept(final Patience<PileKinds> patience, final Pile source, final int cardCount, final Pile target, final int targetPos) {
+            return (source == target && targetPos == 0 ? super.accept(patience, source, cardCount, target, targetPos) : null);
+        }
+    }.movedCardsConstraint(CardsPredicate.faceUp().and(FacesPredicate.sameAs(13)));
+
     @Override
     public void initPilesOperationRules() {
         super.initPilesOperationRules();
         addPilesOperationRules(List.of(
             fansToSuitsRule,
-            fansToFansRule1, fansToFansRule2
+            fansToFansRule1, fansToFansRule2, kingToBottomRule
         ));
     }
 

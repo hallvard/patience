@@ -86,4 +86,24 @@ public class FanTest {
         assertEquals(12, game.getPiles(Fan.PileKinds.fans).size());
         assertEquals(4, other.getCardCount());
     }
+
+    @Test
+    public void aKingOnTopOfAFanGoesToItsBottom() {
+        Fan game = new Fan();
+        game.initPiles();
+        game.updatePilesOperations();
+        var fans = new java.util.ArrayList<>(game.getPiles(Fan.PileKinds.fans));
+        Pile fan = fans.get(0), other = fans.get(1);
+        // the first fan gets a king on top, and the other fan has a king that is not on top
+        fan.setAllCards(java.util.List.of(new no.hal.patience.Card(no.hal.patience.CardKind.S5), new no.hal.patience.Card(no.hal.patience.CardKind.HK)));
+        other.setAllCards(java.util.List.of(new no.hal.patience.Card(no.hal.patience.CardKind.CK), new no.hal.patience.Card(no.hal.patience.CardKind.C2)));
+        // only at the bottom position, and not in another fan
+        assertNull(game.findPilesOperation(fan, 1, fan, -1));
+        assertNull(game.findPilesOperation(fan, 1, other, 0));
+        assertNull(game.findPilesOperation(other, 1, other, 0));
+        game.performPilesOperationAndUpdate(game.findPilesOperation(fan, 1, fan, 0));
+        assertEquals(13, fan.getAllCards().get(0).getFace());
+        assertEquals(5, fan.getTopCard().getFace());
+        assertEquals(2, fan.getCardCount());
+    }
 }

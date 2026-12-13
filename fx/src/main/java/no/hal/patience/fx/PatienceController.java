@@ -239,7 +239,7 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
 				return node;
 			}
 		}
-		return (found && checkAfter.contains(scenePoint) ? checkAfter : null);
+		return (found && checkAfter.contains(getLocalPoint(checkAfter, scenePoint)) ? checkAfter : null);
 	}
 
 	private static Point2D getLocalPoint(final Node node, final Point2D scenePoint) {
@@ -375,9 +375,15 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
                     // e.g. turn the waste pile over
                     op = patience.findPilesOperationTo(source);
                 }
-			} else if (dropping != null && dropping.getPile() != source && cardCount > 0) {
+			} else if (dropping != null && cardCount > 0) {
                 System.out.println("Trying source -(" + cardCount + ")> target: " + source + " -> " + dropping.getPile());
-                op = patience.findPilesOperation(source, cardCount, dropping.getPile(), -1);
+                if (dropping.getPile() != source) {
+                    op = patience.findPilesOperation(source, cardCount, dropping.getPile(), -1);
+                }
+                // a drop on the bottom card of the pile the cards come from puts them at the bottom of it
+                if (dropping.getPile() == source && dropping.isOverBottomCard(scenePoint, cardCount)) {
+                    op = patience.findPilesOperation(source, cardCount, dropping.getPile(), 0);
+                }
             }
             perform(op);
             updateHints();
