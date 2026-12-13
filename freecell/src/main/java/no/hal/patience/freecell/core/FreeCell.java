@@ -58,6 +58,7 @@ public class FreeCell extends Patience<FreeCell.PileKinds> {
 
     private PilesOperationRule<PileKinds> stacksToSuitsRule = new MoveCardsOperationRule<PileKinds>(PileKinds.stacks, PileKinds.suits)
             .options(new MoveCardsOperation.Options().reversed());
+    private PilesOperationRule<PileKinds> freeCellsToSuitsRule = new MoveCardsOperationRule<PileKinds>(PileKinds.freeCells, PileKinds.suits, 1);
     private PilesOperationRule<PileKinds> stacksToFreeCellsRule = new MoveCardsOperationRule<PileKinds>(PileKinds.stacks, PileKinds.freeCells, 1)
             .targetPreCondition(SizePredicate.empty());
     private PilesOperationRule<PileKinds> freeCellsToStacksRule = new MoveCardsOperationRule<PileKinds>(PileKinds.freeCells, PileKinds.stacks, 1)
@@ -76,7 +77,7 @@ public class FreeCell extends Patience<FreeCell.PileKinds> {
     public void initPilesOperationRules() {
         super.initPilesOperationRules();
         addPilesOperationRules(List.of(
-            stacksToSuitsRule,
+            stacksToSuitsRule, freeCellsToSuitsRule,
             stacksToFreeCellsRule, freeCellsToStacksRule,
             stacksToStacksRule, stacksToEmptyStacksRule, freeCellsToEmptyStacksRule
         ));

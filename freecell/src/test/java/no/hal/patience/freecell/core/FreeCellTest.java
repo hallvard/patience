@@ -73,4 +73,16 @@ public class FreeCellTest {
         game.performPilesOperationAndUpdate(op);
         assertEquals(1, cell.getCardCount());
     }
+
+    @Test
+    public void aCardInAFreeCellCanGoToItsSuitPile() {
+        init();
+        Pile cell = game.getPiles(FreeCell.PileKinds.freeCells).iterator().next();
+        cell.setAllCards(java.util.List.of(new no.hal.patience.Card(no.hal.patience.CardKind.H1)));
+        var op = game.findPilesOperation(cell, 1);
+        org.junit.jupiter.api.Assertions.assertNotNull(op);
+        game.performPilesOperationAndUpdate(op);
+        org.junit.jupiter.api.Assertions.assertTrue(cell.isEmpty());
+        assertEquals(1, game.getPiles(FreeCell.PileKinds.suits).stream().mapToInt(Pile::getCardCount).sum());
+    }
 }
