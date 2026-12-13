@@ -33,4 +33,22 @@ public class TwoDownOneUpTest {
         assertEquals(0, tooBig);
         assertEquals(0, badFaces);
     }
+
+    @Test
+    public void doneWhenAllSuitsAreComplete() {
+        TwoDownOneUp game = new TwoDownOneUp();
+        game.initPiles();
+        assertNull(game.updatePilesOperations());
+        var all = new java.util.ArrayList<no.hal.patience.Card>();
+        for (Pile stack : game.getPiles(TwoDownOneUp.PileKinds.stacks)) {
+            all.addAll(stack.takeCards(stack.getCardCount()));
+        }
+        all.sort(java.util.Comparator.comparing(no.hal.patience.Card::getFace));
+        var suits = new java.util.ArrayList<>(game.getPiles(TwoDownOneUp.PileKinds.suits));
+        for (var card : all) {
+            card.setFaceDown(false);
+            suits.get(card.getSuit().ordinal()).addCards(java.util.List.of(card));
+        }
+        assertEquals(Boolean.TRUE, game.updatePilesOperations());
+    }
 }

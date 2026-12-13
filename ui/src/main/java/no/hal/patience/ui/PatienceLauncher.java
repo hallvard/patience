@@ -185,6 +185,12 @@ public class PatienceLauncher extends Application {
         };
         // only games with rounds have this, with the number of rounds left
         Button redeal = new Button();
+        // a won game is only announced here, in the middle of the bar
+        Label done = new Label();
+        done.setStyle("-fx-font-size: 28px; -fx-font-weight: bold;");
+        done.setMaxWidth(Double.MAX_VALUE);
+        done.setAlignment(Pos.CENTER);
+        HBox.setHgrow(done, Priority.ALWAYS);
         Runnable updateRedeal = () -> {
             var controller = (board.getCenter() instanceof FitPane pane ? PatienceController.of(pane.getContent()) : null);
             boolean has = controller != null && controller.hasRedeals();
@@ -201,6 +207,7 @@ public class PatienceLauncher extends Application {
         });
         Runnable restart = () -> {
             root.getChildren().retainAll(board);
+            done.setText("");
             slot.content = null;
             board.setCenter(content(slot));
             showHints.run();
@@ -233,19 +240,21 @@ public class PatienceLauncher extends Application {
         games.setOnAction(e -> giveUp.run());
         newGame.setOnAction(e -> restart.run());
         hints.setOnAction(e -> showHints.run());
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox bar = new HBox(8, games, spacer, redeal, newGame, hints);
+        HBox bar = new HBox(8, games, done, redeal, newGame, hints);
         bar.setPadding(new Insets(6));
         board.setTop(bar);
         start.run();
 
         // the controller fires this event from the piles when the game is finished
         root.addEventHandler(GameFinishedEvent.GAME_FINISHED, e -> {
-            root.getChildren().retainAll(board);
             // a finished game is not kept, the next one is started when the game is shown again
             slot.content = null;
-            root.getChildren().add(createFinishedMessage(e.isWon(), restart, giveUp));
+            if (e.isWon()) {
+                done.setText("Done!");
+            } else {
+                root.getChildren().retainAll(board);
+                root.getChildren().add(createFinishedMessage(false, restart, giveUp));
+            }
         });
         root.addEventHandler(GameErrorEvent.GAME_ERROR, e -> {
             root.getChildren().retainAll(board);

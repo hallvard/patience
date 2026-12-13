@@ -53,4 +53,31 @@ public class AllOnBoardTest {
             assertEquals(1, empty);
         }
     }
+
+    @Test
+    public void notDoneAfterTheDeal() {
+        AllOnBoard game = new AllOnBoard();
+        game.initPiles();
+        assertNull(game.updatePilesOperations());
+    }
+
+    @Test
+    public void doneWhenEveryRowIsInOrder() {
+        AllOnBoard game = new AllOnBoard();
+        game.initPiles();
+        // put all cards in order, which leaves the last slot of each row empty
+        var all = allCards(game);
+        var slots = new ArrayList<>(game.getPiles(AllOnBoard.PileKinds.slots));
+        for (Pile pile : slots) {
+            pile.clearConstraints();
+        }
+        for (Pile pile : slots) {
+            pile.takeCards(pile.getCardCount());
+        }
+        for (Card card : all) {
+            Pile pile = slots.get((card.getFace() - 1) * 4 + card.getSuit().ordinal());
+            pile.addCards(List.of(card));
+        }
+        assertEquals(Boolean.TRUE, game.updatePilesOperations());
+    }
 }

@@ -56,6 +56,17 @@ public class AllAces extends Patience<AllAces.PileKinds> {
         ));
     }
 
+    /** Done when the deck is empty and only the four aces are left, one on each stack. */
+    @Override
+    public Boolean updatePilesOperations() {
+        Boolean result = super.updatePilesOperations();
+        if (getPile(PileKinds.deck).isEmpty() && every(pile -> pile.getCardCount() == 1 && pile.getTopCard().getFace() == 1, PileKinds.stacks)) {
+            clearPilesOperationRules();
+            return true;
+        }
+        return result;
+    }
+
     public static void main(String[] args) {
         AllAces allAces = new AllAces();
         allAces.initPiles();

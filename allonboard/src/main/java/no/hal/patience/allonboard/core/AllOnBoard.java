@@ -118,6 +118,22 @@ public class AllOnBoard extends Patience<AllOnBoard.PileKinds> implements Redeal
         return true;
     }
 
+    /** Done when each row has the cards of one suit in order, from the ace and to the right. */
+    @Override
+    public Boolean updatePilesOperations() {
+        Boolean result = super.updatePilesOperations();
+        for (int rowNum = 0; rowNum < slots.length; rowNum++) {
+            for (int colNum = 1; colNum < slots[rowNum].length - 1; colNum++) {
+                Pile pile = slots[rowNum][colNum];
+                if (pile.isEmpty() || ! isCorrectCard(rowNum, colNum, pile.getTopCard())) {
+                    return result;
+                }
+            }
+        }
+        clearPilesOperationRules();
+        return true;
+    }
+
     private MoveCardsOperationRule<PileKinds> slotsToSlots = new MoveCardsOperationRule<>(PileKinds.slots, PileKinds.slots, 1);
 
     @Override
