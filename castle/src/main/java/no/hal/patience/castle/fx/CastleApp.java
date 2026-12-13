@@ -18,28 +18,24 @@ public class CastleApp extends PatienceApp {
 
     /**
      * The piles of the castle, row by row, in a triangle: each row is half a card to the left of and half a card below the one above,
-     * so it covers it. A pile without cards is not shown, and can't be pressed.
+     * so it covers it. A pile without cards is removed from the game, and so from here.
      */
     private static class CastleView extends PilesView {
 
         @Override
         protected void layoutChildren() {
             super.layoutChildren();
-            int num = 0;
+            final Castle castle = (Castle) PatienceController.of(getParent()).getPatience();
             for (var child : getChildren()) {
                 if (child instanceof PileView pile) {
+                    // the place of a pile is given by its index in the castle, since the piles that are gone are not here
+                    final int num = castle.indexOf(pile.getPile());
                     int row = 0;
                     while ((row + 1) * (row + 2) / 2 <= num) {
                         row++;
                     }
                     final int col = num - Castle.index(row, 0);
                     pile.relocate((Castle.ROWS - 1 - row) * PITCH / 2 + col * PITCH, row * CARD_HEIGHT / 2);
-                    pile.setVisible(! pile.getPile().isEmpty());
-                    if (pile.getProperties().putIfAbsent("castleListener", true) == null) {
-                        // an emptied pile is hidden at once, so its empty slot doesn't cover the card that is revealed
-                        pile.getCards().addListener((javafx.collections.ListChangeListener<Object>) c -> pile.setVisible(! pile.getPile().isEmpty()));
-                    }
-                    num++;
                 }
             }
         }

@@ -39,6 +39,45 @@ public abstract class Patience<P extends Enum<P>> implements Iterable<Pile> {
     protected void putPiles(Enum<P> category, Collection<Pile> piles) {
         this.piless.put(category, piles);
     }
+    /**
+     * Puts the piles of a category. If removeWhenEmpty is true, a pile of the category is removed from it
+     * as soon as an operation has left it without cards, and the listeners are told.
+     */
+    protected void putPiles(Enum<P> category, Collection<Pile> piles, boolean removeWhenEmpty) {
+        if (removeWhenEmpty) {
+            this.removeWhenEmpty.add(category);
+            this.piless.put(category, new ArrayList<>(piles));
+        } else {
+            putPiles(category, piles);
+        }
+    }
+
+    /** Replaces the piles of a category, e.g. when piles that were removed are back, and tells the listeners. */
+    protected void setPiles(Enum<P> category, Collection<Pile> piles) {
+        this.piless.put(category, removeWhenEmpty.contains(category) ? new ArrayList<>(piles) : piles);
+        notifyPilesChanged(category);
+    }
+
+    private final Set<Enum<P>> removeWhenEmpty = new HashSet<>();
+    private final List<java.util.function.Consumer<Enum<P>>> pilesListeners = new ArrayList<>();
+
+    /** The listener is called with the category when piles have been removed from it or added to it. */
+    public void addPilesListener(java.util.function.Consumer<Enum<P>> listener) {
+        pilesListeners.add(listener);
+    }
+
+    private void notifyPilesChanged(Enum<P> category) {
+        new ArrayList<>(pilesListeners).forEach(listener -> listener.accept(category));
+    }
+
+    private void removeEmptyPiles() {
+        for (Enum<P> category : removeWhenEmpty) {
+            if (piless.get(category).removeIf(Pile::isEmpty)) {
+                notifyPilesChanged(category);
+            }
+        }
+    }
+
     protected void putPiles(Enum<P> category, Pile[] piles) {
         putPiles(category, Arrays.asList(piles));
     }
@@ -280,11 +319,15 @@ public abstract class Patience<P extends Enum<P>> implements Iterable<Pile> {
                 pileCards.put(pile, pile.getAllCards());
                 pile.getAllCards().forEach(card -> faceDown.put(card, card.isFaceDown()));
             }
+            Map<Enum<P>, List<Pile>> pileLists = new HashMap<>();
+            removeWhenEmpty.forEach(category -> pileLists.put(category, new ArrayList<>(piless.get(category))));
             try {
                 op.apply();
+                removeEmptyPiles();
             } catch (RuntimeException | Error e) {
                 faceDown.forEach(Card::setFaceDown);
                 pileCards.forEach(Pile::restoreAllCards);
+                pileLists.forEach((category, piles) -> setPiles(category, piles));
                 throw e;
             }
             return true;

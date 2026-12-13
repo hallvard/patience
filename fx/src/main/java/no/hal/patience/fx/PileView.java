@@ -14,6 +14,7 @@ import javafx.collections.ObservableList;
 import javafx.geometry.Dimension2D;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
+import javafx.scene.transform.Rotate;
 import javafx.scene.layout.Region;
 
 import no.hal.patience.Card;
@@ -181,6 +182,12 @@ public class PileView extends Region implements CardsListener<Pile> {
 			// scaling is around the center of the card, so the card is moved to make its scaled top left corner be at x, y
 			cardNode.setLayoutX(x - cardNode.prefWidth(-1) * (1.0 - getCardScaling()) / 2.0);
 			cardNode.setLayoutY(y - cardNode.prefHeight(-1) * (1.0 - getCardScaling()) / 2.0);
+            if (fanAngle != 0.0) {
+                final double angle = (cardNum - (cards.size() - 1) / 2.0) * fanAngle;
+                cardNode.getTransforms().setAll(new Rotate(angle, cardNode.prefWidth(-1) / 2.0, cardNode.prefHeight(-1)));
+            } else if (! cardNode.getTransforms().isEmpty()) {
+                cardNode.getTransforms().clear();
+            }
             cardNode.setTranslateX(tx);
             cardNode.setTranslateY(ty);
 			final Dimension2D offset = getCardOffset(cardNode, cardNum, cards.size());
@@ -221,6 +228,19 @@ public class PileView extends Region implements CardsListener<Pile> {
 	public void setMaxFannedCards(final int maxFannedCards) {
 		this.maxFannedCards = maxFannedCards;
 		updateLayout();
+	}
+
+	private double fanAngle = 0.0;
+
+	public double getFanAngle() {
+		return fanAngle;
+	}
+	/** The angle in degrees between neighbouring cards, which are turned around the bottom middle of the card, like a hand of cards. */
+	public void setFanAngle(final double fanAngle) {
+		if (this.fanAngle != fanAngle) {
+			this.fanAngle = fanAngle;
+			updateLayout();
+		}
 	}
 
 	protected Dimension2D getCardOffset(final CardView cardNode, final int cardPos, final int cardCount) {

@@ -59,4 +59,31 @@ public class FanTest {
         }
         assertEquals(Boolean.TRUE, game.updatePilesOperations());
     }
+
+    @Test
+    public void emptyFansAreRemovedAndComeBackOnRedeal() {
+        Fan game = new Fan();
+        game.initPiles();
+        var changes = new java.util.ArrayList<Enum<Fan.PileKinds>>();
+        game.addPilesListener(changes::add);
+        Pile fan = game.getPiles(Fan.PileKinds.fans).iterator().next(), suit = game.getPiles(Fan.PileKinds.suits).iterator().next();
+        game.performPilesOperation(new no.hal.patience.PilesOperation() {
+            public boolean canApply() { return true; }
+            public void apply() { suit.getAllCards(); fan.takeCards(4); }
+        });
+        assertEquals(12, game.getPiles(Fan.PileKinds.fans).size());
+        assertFalse(game.getPiles(Fan.PileKinds.fans).contains(fan));
+        assertEquals(java.util.List.of(Fan.PileKinds.fans), changes);
+        // 48 cards are left, so redealing fills 12 fans
+        game.redeal();
+        assertEquals(12, game.getPiles(Fan.PileKinds.fans).size());
+        // a failing operation leaves the fans as they were
+        Pile other = game.getPiles(Fan.PileKinds.fans).iterator().next();
+        assertThrows(IllegalStateException.class, () -> game.performPilesOperation(new no.hal.patience.PilesOperation() {
+            public boolean canApply() { return true; }
+            public void apply() { other.takeCards(4); throw new IllegalStateException(); }
+        }));
+        assertEquals(12, game.getPiles(Fan.PileKinds.fans).size());
+        assertEquals(4, other.getCardCount());
+    }
 }

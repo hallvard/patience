@@ -89,6 +89,7 @@ public class PilesView extends Pane {
             pile.setCardScaling(pileParent.getPilesCardScaling());
             pile.setFaceDownOffset(pileParent.getPilesFaceDownOffset());
             pile.setFaceUpOffset(pileParent.getPilesFaceUpOffset());
+            pile.setFanAngle(pileParent.getPilesFanAngle());
             pileNum++;
         }
         for (PilesView pileParent : pileParents) {
@@ -110,41 +111,53 @@ public class PilesView extends Pane {
         return pileViews;
     }
 
+    // the piles flow from left to right, and wrap to a new line when they would be wider than this (0 means no wrapping)
+    private double wrapWidth = 0.0;
+
+    public double getWrapWidth() {
+        return wrapWidth;
+    }
+    public void setWrapWidth(final double wrapWidth) {
+        this.wrapWidth = wrapWidth;
+        requestLayout();
+    }
+
+    /** Places the piles, if apply is true, and returns the size they need. */
+    private Dimension2D flow(final boolean apply) {
+        double x = 0.0, y = 0.0, lineHeight = 0.0, width = 0.0;
+        for (PileView pile : pileChildren()) {
+            final double w = pile.prefWidth(-1), h = pile.prefHeight(-1);
+            if (wrapWidth > 0.0 && x > 0.0 && x + w > wrapWidth) {
+                x = 0.0;
+                y += lineHeight + getPileSpacing();
+                lineHeight = 0.0;
+            }
+            if (apply) {
+                pile.setLayoutX(x);
+                pile.setLayoutY(y);
+            }
+            x += w;
+            width = Math.max(width, x);
+            lineHeight = Math.max(lineHeight, h);
+            x += getPileSpacing();
+        }
+        return new Dimension2D(width, y + lineHeight);
+    }
+
     @Override
     protected void layoutChildren() {
         super.layoutChildren();
-        double x = 0.0;
-        for (PileView pile : pileChildren()) {
-            pile.setLayoutX(x);
-            pile.setLayoutY(0.0);
-            x += pile.getWidth() + getPileSpacing();
-        }
+        flow(true);
     }
 
     @Override
     protected double computePrefWidth(final double height) {
-        var pileViews = pileChildren();
-        if (pileViews.isEmpty()) {
-            return super.computePrefWidth(height);
-        }
-        double width = 0.0;
-        for (PileView pile : pileViews) {
-            width += pile.prefWidth(-1) + getPileSpacing();
-        }
-        return width - getPileSpacing();
+        return pileChildren().isEmpty() ? super.computePrefWidth(height) : flow(false).getWidth();
     }
 
     @Override
     protected double computePrefHeight(final double width) {
-        var pileViews = pileChildren();
-        if (pileViews.isEmpty()) {
-            return super.computePrefHeight(width);
-        }
-        double height = 0.0;
-        for (PileView pile : pileViews) {
-            height = Math.max(height, pile.prefHeight(-1));
-        }
-        return height;
+        return pileChildren().isEmpty() ? super.computePrefHeight(width) : flow(false).getHeight();
     }
 
 	//
@@ -210,4 +223,17 @@ public class PilesView extends Pane {
 		pilesFaceUpOffset.set(offset);
 	}
 
+
+    //
+
+    private SimpleDoubleProperty pilesFanAngle = new SimpleDoubleProperty(0.0);
+
+    /** The angle in degrees between neighbouring cards in the piles, so they are fanned out like a hand of cards. */
+    public double getPilesFanAngle() {
+        return pilesFanAngle.get();
+    }
+    public void setPilesFanAngle(final double angle) {
+        pilesFanAngle.set(angle);
+        updateLayout();
+    }
 }

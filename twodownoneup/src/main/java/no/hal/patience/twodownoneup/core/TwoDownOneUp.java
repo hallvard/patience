@@ -45,7 +45,8 @@ public class TwoDownOneUp extends Patience<TwoDownOneUp.PileKinds> implements Re
             }
             stacks[i] = Pile.of(cards);
         }
-        putPiles(PileKinds.stacks, stacks);
+        // a stack without cards is removed, and put back when the cards are dealt again
+        putPiles(PileKinds.stacks, Arrays.asList(stacks), true);
     }
 
     private int redealsLeft = 2;
@@ -71,6 +72,7 @@ public class TwoDownOneUp extends Patience<TwoDownOneUp.PileKinds> implements Re
             }
             stack.addCards(stackCards);
         }
+        setPiles(PileKinds.stacks, Arrays.stream(stacks).filter(stack -> ! stack.isEmpty()).toList());
         redealsLeft--;
         return true;
     }

@@ -18,21 +18,14 @@ public class TwoDownOneUpApp extends PatienceApp {
     @Override
     public Parent createContent() {
         PilesView suits = piles("suits", SPACING, offset(1, 0), offset(1, 0));
-        // the piles are distributed over the three rows, which are the piles views inside the stacks view
-        VBox rows = new VBox(SPACING);
-        for (int i = 0; i < 3; i++) {
-            PilesView row = new PilesView();
-            row.setPileSpacing(20);
-            row.setPilesFaceDownOffset(offset(20, 0));
-            row.setPilesFaceUpOffset(offset(40, 0));
-            rows.getChildren().add(row);
-        }
-        PilesView stacks = piles("stacks", 1, null, null);
-        stacks.getChildren().add(rows);
+        // the stacks flow from left to right and wrap, since they grow to the right
+        final double wrapWidth = 6 * (CARD_WIDTH + 80) + 5 * 20;
+        PilesView stacks = piles("stacks", 20, offset(20, 0), offset(40, 0));
+        stacks.setWrapWidth(wrapWidth);
         VBox root = new VBox(SPACING, suits, stacks);
 
         new PatienceController<>(root, TwoDownOneUp::new);
-        return new FitPane(root, 6 * (CARD_WIDTH + 80 + 20), 4 * CARD_HEIGHT + 4 * SPACING);
+        return new FitPane(root, wrapWidth, 4 * CARD_HEIGHT + 4 * SPACING);
     }
 
     public static void main(final String[] args) {

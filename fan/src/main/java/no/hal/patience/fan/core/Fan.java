@@ -41,7 +41,8 @@ public class Fan extends Patience<Fan.PileKinds> implements Redealable {
         for (int i = 0; i < fans.length; i++) {
             fans[i] = Pile.of(deck.takeCards(CARDS_PR_FAN));
         }
-        putPiles(PileKinds.fans, fans);
+        // a fan without cards is removed, and put back when the cards are dealt again
+        putPiles(PileKinds.fans, Arrays.asList(fans), true);
     }
 
     private int redealsLeft = 2;
@@ -64,6 +65,7 @@ public class Fan extends Patience<Fan.PileKinds> implements Redealable {
             cards.subList(0, fanCards.size()).clear();
             fan.addCards(fanCards);
         }
+        setPiles(PileKinds.fans, Arrays.stream(fans).filter(fan -> ! fan.isEmpty()).toList());
         redealsLeft--;
         return true;
     }

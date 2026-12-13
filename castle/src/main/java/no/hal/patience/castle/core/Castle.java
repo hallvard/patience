@@ -36,6 +36,18 @@ public class Castle extends Patience<Castle.PileKinds> {
         return row * (row + 1) / 2 + col;
     }
 
+    /** The index of a pile of the castle, as in {@link #index(int, int)}, which stays the same when piles are removed. */
+    public int indexOf(final Pile pile) {
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col <= row; col++) {
+                if (rows[row][col] == pile) {
+                    return index(row, col);
+                }
+            }
+        }
+        return -1;
+    }
+
     @Override
     public void initPiles() {
         Pile deck = Pile.deck(true);
@@ -50,7 +62,8 @@ public class Castle extends Patience<Castle.PileKinds> {
                 castle.add(rows[row][col]);
             }
         }
-        putPiles(PileKinds.castle, castle);
+        // a pile is removed when its card is, so the others keep their places by their index
+        putPiles(PileKinds.castle, castle, true);
         putPile(PileKinds.deck, deck);
         putPile(PileKinds.waste, Pile.empty());
         putPile(PileKinds.discard, Pile.empty());

@@ -3,6 +3,7 @@ package no.hal.patience.fx;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -51,6 +52,8 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
 		patience.updatePilesOperations();
 
 		createPileViews(pilesParent);
+		// piles that are removed from or put back in a category follow in the view
+		patience.addPilesListener(this::syncPileViews);
 		registerMouseListeners(pilesParent);
 	}
 
@@ -179,6 +182,16 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
                 pv.setPile(pile);
                 pileViewMap.put(pile, pv);
             }
+        }
+    }
+
+    private void syncPileViews(final Enum<P> category) {
+        if (pilesParent.lookup("#" + category.name() + "View") instanceof PilesView pv) {
+            final List<PileView> pileViews = new ArrayList<>();
+            for (Pile pile : getPatience().getPiles(category)) {
+                pileViews.add(pileViewMap.computeIfAbsent(pile, p -> createPileViews(List.of(p)).iterator().next()));
+            }
+            pv.getPiles().setAll(pileViews);
         }
     }
 
