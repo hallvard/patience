@@ -36,6 +36,7 @@ import javafx.stage.Stage;
 import no.hal.patience.allaces.fx.AllAcesApp;
 import no.hal.patience.allonboard.fx.AllOnBoardApp;
 import no.hal.patience.fourxfour.fx.FourXFourApp;
+import no.hal.patience.fan.fx.FanApp;
 import no.hal.patience.freecell.fx.FreeCellApp;
 import no.hal.patience.fx.GameErrorEvent;
 import no.hal.patience.fx.FitPane;
@@ -55,7 +56,7 @@ public class PatienceLauncher extends Application {
 
     public static final List<Supplier<PatienceApp>> GAMES = List.of(
         SolitaireApp::new, FreeCellApp::new, IdiotApp::new, AllAcesApp::new,
-        AllOnBoardApp::new, TwoDownOneUpApp::new, FourXFourApp::new);
+        AllOnBoardApp::new, TwoDownOneUpApp::new, FanApp::new, FourXFourApp::new);
 
     private Scene scene;
 

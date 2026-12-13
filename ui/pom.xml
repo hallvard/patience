@@ -39,6 +39,11 @@
         </dependency>
         <dependency>
             <groupId>no.hal.patience</groupId>
+            <artifactId>fan</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>no.hal.patience</groupId>
             <artifactId>freecell</artifactId>
             <version>${project.version}</version>
         </dependency>
