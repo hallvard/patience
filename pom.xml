@@ -59,6 +59,7 @@
         <module>allonboard</module>
         <module>twodownoneup</module>
         <module>fan</module>
+        <module>castle</module>
         <module>freecell</module>
         <module>solitaire</module>
         <module>ui</module>

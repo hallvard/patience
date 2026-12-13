@@ -1,0 +1,143 @@
+package no.hal.patience.castle.core;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import no.hal.patience.AbstractMoveCardsOperationRule;
+import no.hal.patience.Card;
+import no.hal.patience.MoveCardsOperation;
+import no.hal.patience.MoveCardsOperationRule;
+import no.hal.patience.Patience;
+import no.hal.patience.Pile;
+import no.hal.patience.PilesOperation;
+import no.hal.patience.PilesOperationRule;
+import no.hal.patience.Redealable;
+import no.hal.patience.util.CardsPredicate;
+import no.hal.patience.util.FacesPredicate;
+import no.hal.patience.util.SizePredicate;
+
+/**
+ * Seven rows of cards, where row n has n cards and each card is covered by the two cards below it, in the next row.
+ * Two uncovered cards that add up to 13 (ace is 1, jack 11, queen 12) are removed, and so is an uncovered king. The cards
+ * that are not in the castle are turned one by one, and the top one can be used as an uncovered card. Done when the castle is gone.
+ */
+public class Castle extends Patience<Castle.PileKinds> implements Redealable {
+
+    public static final int ROWS = 7;
+
+    public enum PileKinds {
+        castle, deck, waste, discard;
+    }
+
+    // the piles of the castle, row by row, so row r starts at r * (r + 1) / 2
+    private final Pile[][] rows = new Pile[ROWS][];
+
+    /** The index in the list of castle piles. */
+    public static int index(final int row, final int col) {
+        return row * (row + 1) / 2 + col;
+    }
+
+    @Override
+    public void initPiles() {
+        Pile deck = Pile.deck(true);
+        List<Pile> castle = new ArrayList<>();
+        for (int row = 0; row < ROWS; row++) {
+            rows[row] = new Pile[row + 1];
+            for (int col = 0; col <= row; col++) {
+                List<Card> cards = deck.takeCards(1);
+                // only the bottom row is uncovered
+                cards.get(0).setFaceDown(row < ROWS - 1);
+                rows[row][col] = Pile.of(cards);
+                castle.add(rows[row][col]);
+            }
+        }
+        putPiles(PileKinds.castle, castle);
+        putPile(PileKinds.deck, deck);
+        putPile(PileKinds.waste, Pile.empty());
+        putPile(PileKinds.discard, Pile.empty());
+    }
+
+    /** Turns the cards that no longer have a card below them, in the two places that cover them. */
+    void revealUncoveredCards() {
+        for (int row = 0; row < ROWS - 1; row++) {
+            for (int col = 0; col <= row; col++) {
+                if (rows[row + 1][col].isEmpty() && rows[row + 1][col + 1].isEmpty()) {
+                    rows[row][col].revealTopCard();
+                }
+            }
+        }
+    }
+
+    private static final CardsPredicate NON_EMPTY = SizePredicate.nonEmpty();
+    private static final CardsPredicate TOP_CARD_UP = CardsPredicate.faceUp().ofTopCard();
+    private static final CardsPredicate SUM_IS_13 = cards -> cards.stream().mapToInt(Card::getFace).sum() == 13;
+
+    /** Removes a king, which is 13 on its own. */
+    private AbstractMoveCardsOperationRule<PileKinds> kingRule(final PileKinds source) {
+        return new AbstractMoveCardsOperationRule<PileKinds>(source, PileKinds.discard, 1) {
+            @Override
+            public PilesOperation createPilesOperation(final Pile from, final int cardCount, final Pile to, final int targetPos) {
+                return new RemoveCardsOperation(Castle.this, to, from);
+            }
+        }.sourcePreCondition(NON_EMPTY).movedCardsConstraint(CardsPredicate.faceUp().and(FacesPredicate.sameAs(13)));
+    }
+
+    /** Removes the top card of the source together with the top card of the target, if they are both uncovered and add up to 13. */
+    private AbstractMoveCardsOperationRule<PileKinds> pairRule(final PileKinds source, final PileKinds target) {
+        return new AbstractMoveCardsOperationRule<PileKinds>(source, target, 1) {
+            @Override
+            public PilesOperation createPilesOperation(final Pile from, final int cardCount, final Pile to, final int targetPos) {
+                return new RemoveCardsOperation(Castle.this, getPile(PileKinds.discard), from, to);
+            }
+        }.sourcePreCondition(NON_EMPTY).movedCardsConstraint(CardsPredicate.faceUp())
+            .targetPreCondition(TOP_CARD_UP).combinedCardsConstraint(SUM_IS_13);
+    }
+
+    private final PilesOperationRule<PileKinds> dealRule = new MoveCardsOperationRule<PileKinds>(PileKinds.deck, PileKinds.waste, 1)
+            .options(new MoveCardsOperation.Options().turning());
+
+    @Override
+    public void initPilesOperationRules() {
+        super.initPilesOperationRules();
+        addPilesOperationRules(List.of(
+            kingRule(PileKinds.castle), kingRule(PileKinds.waste),
+            pairRule(PileKinds.castle, PileKinds.castle), pairRule(PileKinds.waste, PileKinds.castle), pairRule(PileKinds.castle, PileKinds.waste),
+            dealRule
+        ));
+    }
+
+    // the cards are dealt once, so none are meant to be dealt again, but it can be done, and is then counted below zero
+    private int redealsLeft = 0;
+
+    @Override
+    public int getRedealsLeft() {
+        return redealsLeft;
+    }
+
+    /** The waste is turned over and put below the cards in the deck, so they are dealt again in the same order. */
+    @Override
+    public boolean redeal() {
+        Pile waste = getPile(PileKinds.waste), deck = getPile(PileKinds.deck);
+        List<Card> cards = new ArrayList<>(waste.takeCards(waste.getCardCount()));
+        java.util.Collections.reverse(cards);
+        cards.forEach(card -> card.setFaceDown(true));
+        deck.insertCards(0, cards);
+        redealsLeft--;
+        return true;
+    }
+
+    @Override
+    public Boolean updatePilesOperations() {
+        if (everyEmpty(PileKinds.castle)) {
+            clearPilesOperationRules();
+            return true;
+        }
+        return super.updatePilesOperations();
+    }
+
+    public static void main(String[] args) {
+        Castle castle = new Castle();
+        castle.initPiles();
+        System.out.println(castle);
+    }
+}

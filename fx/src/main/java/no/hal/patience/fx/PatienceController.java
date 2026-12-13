@@ -114,7 +114,8 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
 				: patience.findMoves());
 			for (var move : moves) {
 				final PileView sourceView = pileViewMap.get(move.source()), targetView = pileViewMap.get(move.target());
-				if (sourceView == null || targetView == null || sourceView.getCards().isEmpty() || targetView.getCards().isEmpty()) {
+				if (sourceView == null || targetView == null || ! sourceView.isVisible() || ! targetView.isVisible()
+						|| sourceView.getCards().isEmpty() || targetView.getCards().isEmpty()) {
 					continue;
 				}
 				final Node sourceCard = sourceView.getCards().get(Math.max(0, sourceView.getCards().size() - move.cardCount()));
@@ -196,11 +197,18 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
     }
 
 	public Iterator<PileView> getSourcePiles() {
-        return getPatience().getMoveCardsOperationSourcePiles().stream().map(pileViewMap::get).collect(Collectors.toList()).iterator();
+        return topFirst(getPatience().getMoveCardsOperationSourcePiles());
     }
 
 	public Iterator<PileView> getTargetPiles() {
-        return getPatience().getMoveCardsOperationTargetPiles().stream().map(pileViewMap::get).collect(Collectors.toList()).iterator();
+        return topFirst(getPatience().getMoveCardsOperationTargetPiles());
+    }
+
+    // piles that overlap are drawn in order, so the last is on top and is the one that is hit
+    private Iterator<PileView> topFirst(final Collection<Pile> piles) {
+        final List<PileView> views = piles.stream().map(pileViewMap::get).collect(Collectors.toList());
+        java.util.Collections.reverse(views);
+        return views.iterator();
     }
 
     //
@@ -213,7 +221,7 @@ public class PatienceController<T extends Patience<P>, P extends Enum<P>> {
 			//			System.out.println("Checking " + localPoint + " in " + (node instanceof PileView ? ((PileView) node).getPile() : node));
 			if (node == checkAfter) {
 				found = true;
-			} else if (node.contains(localPoint)) {
+			} else if (node.isVisible() && node.contains(localPoint)) {
 				//				System.out.println("Found it!");
 				return node;
 			}
