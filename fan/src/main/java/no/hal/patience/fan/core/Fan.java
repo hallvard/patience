@@ -95,6 +95,11 @@ public class Fan extends Patience<Fan.PileKinds> implements Redealable {
         public PilesOperation createPilesOperation(final Pile source, final int cardCount, final Pile target, final int targetPos) {
             return new MoveCardsOperation(source, cardCount, target, targetPos);
         }
+        // taps look for any target of the cards, which must not find this rule
+        @Override
+        public PilesOperation accept(final Patience<PileKinds> patience, final Pile source, final int cardCount) {
+            return null;
+        }
         @Override
         public PilesOperation accept(final Patience<PileKinds> patience, final Pile source, final int cardCount, final Pile target, final int targetPos) {
             return (source == target && targetPos == 0 ? super.accept(patience, source, cardCount, target, targetPos) : null);

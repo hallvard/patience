@@ -99,6 +99,8 @@ public class FanTest {
         other.setAllCards(java.util.List.of(new no.hal.patience.Card(no.hal.patience.CardKind.CK), new no.hal.patience.Card(no.hal.patience.CardKind.C2)));
         // only at the bottom position, and not in another fan
         assertNull(game.findPilesOperation(fan, 1, fan, -1));
+        // a tap on the king doesn't move it anywhere, as there is no fan with a queen of its suit on top
+        assertNull(game.findPilesOperation(fan, 1));
         assertNull(game.findPilesOperation(fan, 1, other, 0));
         assertNull(game.findPilesOperation(other, 1, other, 0));
         game.performPilesOperationAndUpdate(game.findPilesOperation(fan, 1, fan, 0));
