@@ -65,6 +65,25 @@ public abstract class PatienceApp extends Application {
     /** Creates the content, with a new game. */
     public abstract Parent createContent();
 
+    /**
+     * The names of the variants of the game, which are played with the same rules except for some detail, or empty if there is only one.
+     * {@link #createContent()} creates the game of the selected variant, which is the first one until another is selected.
+     */
+    public java.util.List<String> getVariants() {
+        return java.util.List.of();
+    }
+
+    private String variant = null;
+
+    /** The selected variant, or null if the game has no variants. */
+    public String getVariant() {
+        return (variant != null ? variant : getVariants().isEmpty() ? null : getVariants().get(0));
+    }
+
+    public void setVariant(final String variant) {
+        this.variant = variant;
+    }
+
     /** The name of the game, shown in menus. */
     public String getGameName() {
         final String name = getClass().getSimpleName();

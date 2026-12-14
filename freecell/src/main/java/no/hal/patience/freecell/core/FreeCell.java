@@ -24,6 +24,32 @@ public class FreeCell extends Patience<FreeCell.PileKinds> {
         suits, freeCells, stacks;
     }
 
+    /** How cards are built down on the stacks: on a card of the other color, or, as in Ulrich, of the same suit. */
+    public enum Building {
+        ALTERNATING_COLORS(SuitsPredicate.alternatingColor()), SAME_SUIT(SuitsPredicate.same());
+
+        private final CardsPredicate suits;
+
+        Building(final CardsPredicate suits) {
+            this.suits = suits;
+        }
+
+        /** Cards that are one lower than the one before, in the suits of this building. */
+        public CardsPredicate sequence() {
+            return suits.and(FacesPredicate.decreasing());
+        }
+    }
+
+    private final Building building;
+
+    public FreeCell() {
+        this(Building.ALTERNATING_COLORS);
+    }
+
+    public FreeCell(final Building building) {
+        this.building = building;
+    }
+
     @Override
     public void initPiles() {
         CardsPredicate suitsConstraint = SuitsPredicate.same().and(FacesPredicate.increasingFrom(1));
@@ -56,26 +82,27 @@ public class FreeCell extends Patience<FreeCell.PileKinds> {
         return count;
     }
 
-    private PilesOperationRule<PileKinds> stacksToSuitsRule = new MoveCardsOperationRule<PileKinds>(PileKinds.stacks, PileKinds.suits)
-            .options(new MoveCardsOperation.Options().reversed());
-    private PilesOperationRule<PileKinds> freeCellsToSuitsRule = new MoveCardsOperationRule<PileKinds>(PileKinds.freeCells, PileKinds.suits, 1);
-    private PilesOperationRule<PileKinds> stacksToFreeCellsRule = new MoveCardsOperationRule<PileKinds>(PileKinds.stacks, PileKinds.freeCells, 1)
-            .targetPreCondition(SizePredicate.empty());
-    private PilesOperationRule<PileKinds> freeCellsToStacksRule = new MoveCardsOperationRule<PileKinds>(PileKinds.freeCells, PileKinds.stacks, 1)
-            .combinedCardsConstraint(SuitsPredicate.alternatingColor().and(FacesPredicate.decreasing()));
-    private PilesOperationRule<PileKinds> stacksToStacksRule = new MoveCardsOperationRule<PileKinds>(PileKinds.stacks, PileKinds.stacks, -1)
-            .movedCardsConstraint(SuitsPredicate.alternatingColor().and(FacesPredicate.decreasing()).and(CardsPredicate.of(cards -> cards.size() <= getFeeCellsCount() + 1)))
-            .combinedCardsConstraint(SuitsPredicate.alternatingColor().and(FacesPredicate.decreasing()));
-    // any card, or a sequence that can be moved, can go to an empty stack
-    private PilesOperationRule<PileKinds> stacksToEmptyStacksRule = new MoveCardsOperationRule<PileKinds>(PileKinds.stacks, PileKinds.stacks)
-            .movedCardsConstraint(SuitsPredicate.alternatingColor().and(FacesPredicate.decreasing()).and(CardsPredicate.of(cards -> cards.size() <= getFeeCellsCount() + 1)))
-            .targetPreCondition(SizePredicate.empty());
-    private PilesOperationRule<PileKinds> freeCellsToEmptyStacksRule = new MoveCardsOperationRule<PileKinds>(PileKinds.freeCells, PileKinds.stacks, 1)
-            .targetPreCondition(SizePredicate.empty());
-
     @Override
     public void initPilesOperationRules() {
         super.initPilesOperationRules();
+        final CardsPredicate sequence = building.sequence();
+        final CardsPredicate movable = sequence.and(CardsPredicate.of(cards -> cards.size() <= getFeeCellsCount() + 1));
+        PilesOperationRule<PileKinds> stacksToSuitsRule = new MoveCardsOperationRule<PileKinds>(PileKinds.stacks, PileKinds.suits)
+                .options(new MoveCardsOperation.Options().reversed());
+        PilesOperationRule<PileKinds> freeCellsToSuitsRule = new MoveCardsOperationRule<PileKinds>(PileKinds.freeCells, PileKinds.suits, 1);
+        PilesOperationRule<PileKinds> stacksToFreeCellsRule = new MoveCardsOperationRule<PileKinds>(PileKinds.stacks, PileKinds.freeCells, 1)
+                .targetPreCondition(SizePredicate.empty());
+        PilesOperationRule<PileKinds> freeCellsToStacksRule = new MoveCardsOperationRule<PileKinds>(PileKinds.freeCells, PileKinds.stacks, 1)
+                .combinedCardsConstraint(sequence);
+        PilesOperationRule<PileKinds> stacksToStacksRule = new MoveCardsOperationRule<PileKinds>(PileKinds.stacks, PileKinds.stacks, -1)
+                .movedCardsConstraint(movable)
+                .combinedCardsConstraint(sequence);
+        // any card, or a sequence that can be moved, can go to an empty stack
+        PilesOperationRule<PileKinds> stacksToEmptyStacksRule = new MoveCardsOperationRule<PileKinds>(PileKinds.stacks, PileKinds.stacks)
+                .movedCardsConstraint(movable)
+                .targetPreCondition(SizePredicate.empty());
+        PilesOperationRule<PileKinds> freeCellsToEmptyStacksRule = new MoveCardsOperationRule<PileKinds>(PileKinds.freeCells, PileKinds.stacks, 1)
+                .targetPreCondition(SizePredicate.empty());
         addPilesOperationRules(List.of(
             stacksToSuitsRule, freeCellsToSuitsRule,
             stacksToFreeCellsRule, freeCellsToStacksRule,

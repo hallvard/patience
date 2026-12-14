@@ -1,6 +1,8 @@
 package no.hal.patience.ui;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 
 import javafx.application.Application;
@@ -22,6 +24,7 @@ import javafx.util.Duration;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.ToggleButton;
@@ -66,9 +69,16 @@ public class PatienceLauncher extends Application {
     /** One ongoing game of each kind, shown scaled down in the picker, and in full size when zoomed into. */
     private static class Slot {
         final PatienceApp app;
-        Parent content;
+        // a game with variants has an ongoing game of each variant, which is kept when another variant is selected
+        final Map<String, Parent> contents = new HashMap<>();
+        String variant;
         Slot(final PatienceApp app) {
             this.app = app;
+            this.variant = app.getVariant();
+        }
+        /** The ongoing game is done with, so a new one is started when it is next shown. */
+        void reset() {
+            contents.remove(variant);
         }
     }
 
@@ -76,10 +86,13 @@ public class PatienceLauncher extends Application {
     private boolean showingHints = false;
 
     private Parent content(final Slot slot) {
-        if (slot.content == null) {
-            slot.content = guarded(slot.app::createContent);
+        Parent content = slot.contents.get(slot.variant);
+        if (content == null) {
+            slot.app.setVariant(slot.variant);
+            content = guarded(slot.app::createContent);
+            slot.contents.put(slot.variant, content);
         }
-        return slot.content;
+        return content;
     }
 
     @Override
@@ -212,7 +225,7 @@ public class PatienceLauncher extends Application {
         Runnable restart = () -> {
             root.getChildren().retainAll(board);
             done.setText("");
-            slot.content = null;
+            slot.reset();
             board.setCenter(content(slot));
             showHints.run();
             updateRedeal.run();
@@ -244,7 +257,22 @@ public class PatienceLauncher extends Application {
         games.setOnAction(e -> giveUp.run());
         newGame.setOnAction(e -> restart.run());
         hints.setOnAction(e -> showHints.run());
-        HBox bar = new HBox(8, games, done, redeal, newGame, hints);
+        // only games with variants have this, and each variant keeps its game
+        ComboBox<String> variants = new ComboBox<>();
+        variants.getItems().setAll(slot.app.getVariants());
+        variants.setValue(slot.variant);
+        variants.setMinHeight(44);
+        variants.setManaged(! slot.app.getVariants().isEmpty());
+        variants.setVisible(! slot.app.getVariants().isEmpty());
+        variants.setOnAction(e -> {
+            if (variants.getValue() != null && ! variants.getValue().equals(slot.variant)) {
+                slot.variant = variants.getValue();
+                root.getChildren().retainAll(board);
+                done.setText("");
+                start.run();
+            }
+        });
+        HBox bar = new HBox(8, games, variants, done, redeal, newGame, hints);
         bar.setPadding(new Insets(6));
         board.setTop(bar);
         start.run();
@@ -252,7 +280,7 @@ public class PatienceLauncher extends Application {
         // the controller fires this event from the piles when the game is finished
         root.addEventHandler(GameFinishedEvent.GAME_FINISHED, e -> {
             // a finished game is not kept, the next one is started when the game is shown again
-            slot.content = null;
+            slot.reset();
             if (e.isWon()) {
                 done.setText("Done!");
             } else {
