@@ -62,6 +62,7 @@
         <module>castle</module>
         <module>nestor</module>
         <module>maja</module>
+        <module>terrassen</module>
         <module>freecell</module>
         <module>solitaire</module>
         <module>ui</module>

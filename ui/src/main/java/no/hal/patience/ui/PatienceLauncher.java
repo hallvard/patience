@@ -42,6 +42,7 @@ import no.hal.patience.fourxfour.fx.FourXFourApp;
 import no.hal.patience.castle.fx.CastleApp;
 import no.hal.patience.nestor.fx.NestorApp;
 import no.hal.patience.maja.fx.MajaApp;
+import no.hal.patience.terrassen.fx.TerrassenApp;
 import no.hal.patience.fan.fx.FanApp;
 import no.hal.patience.freecell.fx.FreeCellApp;
 import no.hal.patience.fx.GameErrorEvent;
@@ -62,7 +63,7 @@ public class PatienceLauncher extends Application {
 
     public static final List<Supplier<PatienceApp>> GAMES = List.of(
         SolitaireApp::new, FreeCellApp::new, IdiotApp::new, AllAcesApp::new,
-        AllOnBoardApp::new, TwoDownOneUpApp::new, FanApp::new, CastleApp::new, NestorApp::new, MajaApp::new, FourXFourApp::new);
+        AllOnBoardApp::new, TwoDownOneUpApp::new, FanApp::new, CastleApp::new, NestorApp::new, MajaApp::new, TerrassenApp::new, FourXFourApp::new);
 
     private Scene scene;
 
