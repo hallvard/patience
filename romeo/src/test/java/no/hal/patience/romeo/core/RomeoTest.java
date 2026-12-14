@@ -119,6 +119,24 @@ public class RomeoTest {
     }
 
     @Test
+    public void tappingTheEmptyDeckTurnsTheWasteOverToDealAgainInTheSameOrder() {
+        Romeo game = newGame();
+        Pile deck = game.getPile(Romeo.PileKinds.deck), waste = game.getPile(Romeo.PileKinds.waste);
+        put(deck, CardKind.C9, CardKind.C8, CardKind.C7);
+        deck.getAllCards().forEach(card -> card.setFaceDown(true));
+        assertNull(game.findPilesOperationTo(deck));
+        for (int i = 0; i < 3; i++) {
+            game.performPilesOperationAndUpdate(game.findPilesOperation(deck, 1));
+        }
+        assertTrue(deck.isEmpty());
+        game.performPilesOperationAndUpdate(game.findPilesOperationTo(deck));
+        assertTrue(waste.isEmpty());
+        assertEquals(3, deck.getCardCount());
+        game.performPilesOperationAndUpdate(game.findPilesOperation(deck, 1));
+        assertEquals(CardKind.C7, waste.getTopCard().getCardKind());
+    }
+
+    @Test
     public void doneWhenAllEightSuitPilesAreFull() {
         Romeo game = newGame();
         assertNull(game.updatePilesOperations());
