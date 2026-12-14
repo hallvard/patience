@@ -61,6 +61,7 @@
         <module>fan</module>
         <module>castle</module>
         <module>nestor</module>
+        <module>maja</module>
         <module>freecell</module>
         <module>solitaire</module>
         <module>ui</module>
