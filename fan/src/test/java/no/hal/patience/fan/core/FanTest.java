@@ -97,6 +97,8 @@ public class FanTest {
         // the first fan gets a king on top, and the other fan has a king that is not on top
         fan.setAllCards(java.util.List.of(new no.hal.patience.Card(no.hal.patience.CardKind.S5), new no.hal.patience.Card(no.hal.patience.CardKind.HK)));
         other.setAllCards(java.util.List.of(new no.hal.patience.Card(no.hal.patience.CardKind.CK), new no.hal.patience.Card(no.hal.patience.CardKind.C2)));
+        // the other fans don't have a queen of hearts on top, which the king could go on
+        fans.stream().skip(2).forEach(f -> f.setAllCards(java.util.List.of(new no.hal.patience.Card(no.hal.patience.CardKind.C3))));
         // only at the bottom position, and not in another fan
         assertNull(game.findPilesOperation(fan, 1, fan, -1));
         // a tap on the king doesn't move it anywhere, as there is no fan with a queen of its suit on top
