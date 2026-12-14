@@ -110,4 +110,45 @@ public class FanTest {
         assertEquals(5, fan.getTopCard().getFace());
         assertEquals(2, fan.getCardCount());
     }
+
+    @Test
+    public void inAnarkistenARedealKeepsThirteenFansWithFewerCardsEach() {
+        Fan game = new Fan(Fan.Variant.ANARKISTEN);
+        game.initPiles();
+        game.updatePilesOperations();
+        // 16 cards go to the suit piles, which are the first four cards of the first four fans
+        var fans = new java.util.ArrayList<>(game.getPiles(Fan.PileKinds.fans));
+        for (int i = 0; i < 4; i++) {
+            fans.get(i).takeCards(4);
+        }
+        assertTrue(game.redeal());
+        assertEquals(13, game.getPiles(Fan.PileKinds.fans).size());
+        int total = 0;
+        for (Pile fan : game.getPiles(Fan.PileKinds.fans)) {
+            assertTrue(fan.getCardCount() == 2 || fan.getCardCount() == 3, "" + fan.getCardCount());
+            total += fan.getCardCount();
+        }
+        assertEquals(36, total);
+        // with fewer cards than fans, there are fewer fans
+        for (Pile fan : new java.util.ArrayList<>(game.getPiles(Fan.PileKinds.fans))) {
+            fan.takeCards(fan.getCardCount());
+        }
+        put(fans.get(0), no.hal.patience.CardKind.S5, no.hal.patience.CardKind.H6);
+        game.redeal();
+        assertEquals(2, game.getPiles(Fan.PileKinds.fans).size());
+    }
+
+    @Test
+    public void inAnarkistenThereIsNoKingToBottomRule() {
+        Fan game = new Fan(Fan.Variant.ANARKISTEN);
+        game.initPiles();
+        game.updatePilesOperations();
+        var fan = game.getPiles(Fan.PileKinds.fans).iterator().next();
+        put(fan, no.hal.patience.CardKind.S5, no.hal.patience.CardKind.HK);
+        assertNull(game.findPilesOperation(fan, 1, fan, 0));
+    }
+
+    private static void put(Pile pile, no.hal.patience.CardKind... kinds) {
+        pile.setAllCards(java.util.Arrays.stream(kinds).map(no.hal.patience.Card::new).toList());
+    }
 }

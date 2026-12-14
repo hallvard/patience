@@ -15,8 +15,16 @@ import no.hal.patience.fan.core.Fan;
 
 public class FanApp extends PatienceApp {
 
+    private static final String FANS_OF_FOUR = "Fans of four", ANARKISTEN = "Anarkisten";
+
+    @Override
+    public java.util.List<String> getVariants() {
+        return java.util.List.of(FANS_OF_FOUR, ANARKISTEN);
+    }
+
     @Override
     public Parent createContent() {
+        final Fan.Variant variant = (ANARKISTEN.equals(getVariant()) ? Fan.Variant.ANARKISTEN : Fan.Variant.FANS_OF_FOUR);
         PilesView suits = piles("suits", SPACING, offset(1, 0), offset(1, 0));
         // the fans flow from left to right and wrap. The cards in a fan are
         // spread out and turned a bit, so all show, like a hand.
@@ -26,7 +34,7 @@ public class FanApp extends PatienceApp {
         fans.setWrapWidth(wrapWidth);
         VBox root = new VBox(SPACING, suits, fans);
 
-        new PatienceController<>(root, Fan::new);
+        new PatienceController<>(root, () -> new Fan(variant));
         return new FitPane(root, wrapWidth, 4 * CARD_HEIGHT + 4 * SPACING);
     }
 

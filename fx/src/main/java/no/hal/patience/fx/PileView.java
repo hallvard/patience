@@ -185,6 +185,19 @@ public class PileView extends Region implements CardsListener<Pile> {
                 num++;
             }
         }
+        if (fanAngle == 0.0) {
+            // an offset to the left or up makes the cards go that way, so the pile starts at the first card that is the furthest that way
+            double px = 0.0, py = 0.0;
+            int num = 0;
+            for (final CardView cardNode : cards) {
+                minX = Math.min(minX, px);
+                minY = Math.min(minY, py);
+                final Dimension2D offset = getCardOffset(cardNode, num, cards.size());
+                px += offset.getWidth();
+                py += offset.getHeight();
+                num++;
+            }
+        }
         double x = -minX, y = -minY;
         double tx = 0.0, ty = 0.0;
         double width = 0.0, height = 0.0;

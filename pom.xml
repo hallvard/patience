@@ -63,6 +63,7 @@
         <module>nestor</module>
         <module>maja</module>
         <module>terrassen</module>
+        <module>arresten</module>
         <module>freecell</module>
         <module>solitaire</module>
         <module>ui</module>

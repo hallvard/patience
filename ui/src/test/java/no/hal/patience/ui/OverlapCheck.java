@@ -36,6 +36,9 @@ public class OverlapCheck extends Application {
     public void start(Stage stage) {
         var args = getParameters().getRaw();
         PatienceApp app = no.hal.patience.ui.PatienceLauncher.GAMES.get(Integer.parseInt(args.get(0))).get();
+        if (args.size() > 3) {
+            app.setVariant(args.get(3));
+        }
         Parent content = app.createContent();
         Scene scene = new Scene(content, Double.parseDouble(args.get(1)), Double.parseDouble(args.get(2)));
         stage.setScene(scene);
@@ -45,6 +48,9 @@ public class OverlapCheck extends Application {
         Random random = new Random(1);
         int overlaps = 0, maxCards = 0;
         for (int step = 0; step < 400 && overlaps < 5; step++) {
+            if (step % 100 == 50 && controller.hasRedeals()) {
+                controller.redeal();
+            }
             var moves = game.findMoves();
             PilesOperation op = null;
             if (! moves.isEmpty() && random.nextInt(4) > 0) {

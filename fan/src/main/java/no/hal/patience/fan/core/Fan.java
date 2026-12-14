@@ -31,6 +31,24 @@ public class Fan extends Patience<Fan.PileKinds> implements Redealable {
         suits, fans;
     }
 
+    /**
+     * How the game differs: when the cards are dealt again, a fan gets four cards, and there are fewer fans, or, as in Anarkisten, there are
+     * still thirteen fans, which get fewer cards each. Anarkisten has no rule for moving a king to the bottom of its fan.
+     */
+    public enum Variant {
+        FANS_OF_FOUR, ANARKISTEN
+    }
+
+    private final Variant variant;
+
+    public Fan() {
+        this(Variant.FANS_OF_FOUR);
+    }
+
+    public Fan(final Variant variant) {
+        this.variant = variant;
+    }
+
     @Override
     public void initPiles() {
         CardsPredicate constraint = SuitsPredicate.same().and(FacesPredicate.increasingFrom(1));
@@ -54,7 +72,10 @@ public class Fan extends Patience<Fan.PileKinds> implements Redealable {
         return redealsLeft;
     }
 
-    /** The cards on the fans are shuffled and dealt again, four on each fan. */
+    /**
+     * The cards on the fans are shuffled and dealt again, four on each fan, or, in Anarkisten, one at a time on each of the thirteen fans in turn,
+     * as the rows of thirteen cards in the book.
+     */
     @Override
     public boolean redeal() {
         List<Card> cards = new ArrayList<>();
@@ -62,10 +83,23 @@ public class Fan extends Patience<Fan.PileKinds> implements Redealable {
             cards.addAll(fan.takeCards(fan.getCardCount()));
         }
         Collections.shuffle(cards);
-        for (Pile fan : fans) {
-            List<Card> fanCards = new ArrayList<>(cards.subList(0, Math.min(CARDS_PR_FAN, cards.size())));
-            cards.subList(0, fanCards.size()).clear();
-            fan.addCards(fanCards);
+        if (variant == Variant.ANARKISTEN) {
+            List<List<Card>> fanCards = new ArrayList<>();
+            for (int i = 0; i < fans.length; i++) {
+                fanCards.add(new ArrayList<>());
+            }
+            for (int i = 0; i < cards.size(); i++) {
+                fanCards.get(i % fans.length).add(cards.get(i));
+            }
+            for (int i = 0; i < fans.length; i++) {
+                fans[i].addCards(fanCards.get(i));
+            }
+        } else {
+            for (Pile fan : fans) {
+                List<Card> fanCards = new ArrayList<>(cards.subList(0, Math.min(CARDS_PR_FAN, cards.size())));
+                cards.subList(0, fanCards.size()).clear();
+                fan.addCards(fanCards);
+            }
         }
         setPiles(PileKinds.fans, Arrays.stream(fans).filter(fan -> ! fan.isEmpty()).toList());
         redealsLeft--;
@@ -109,10 +143,10 @@ public class Fan extends Patience<Fan.PileKinds> implements Redealable {
     @Override
     public void initPilesOperationRules() {
         super.initPilesOperationRules();
-        addPilesOperationRules(List.of(
-            fansToSuitsRule,
-            fansToFansRule1, fansToFansRule2, kingToBottomRule
-        ));
+        addPilesOperationRules(List.of(fansToSuitsRule, fansToFansRule1, fansToFansRule2));
+        if (variant == Variant.FANS_OF_FOUR) {
+            addPilesOperationRules(List.of(kingToBottomRule));
+        }
     }
 
     @Override
