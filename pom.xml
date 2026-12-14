@@ -64,6 +64,7 @@
         <module>maja</module>
         <module>terrassen</module>
         <module>arresten</module>
+        <module>romeo</module>
         <module>freecell</module>
         <module>solitaire</module>
         <module>ui</module>
