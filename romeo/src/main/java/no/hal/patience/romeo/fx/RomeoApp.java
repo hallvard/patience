@@ -24,7 +24,7 @@ public class RomeoApp extends PatienceApp {
         PilesView down = piles("down", SPACING, offset(1, 0), offset(1, 0));
         PilesView helpers = piles("helpers", SPACING, offset(0, 40), offset(0, 40));
         PileView deck = pile("deck", offset(0.25, 0.25), null);
-        PileView waste = pile("waste", null, offset(0, 0));
+        PileView waste = pile("waste", null, offset(0.25, 0.25));
         VBox root = new VBox(SPACING, new HBox(SPACING, deck, waste), new HBox(SPACING, up, down), helpers);
 
         new PatienceController<>(root, Romeo::new);
